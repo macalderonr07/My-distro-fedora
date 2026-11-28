@@ -1,0 +1,13 @@
+[Unit]
+Description=Captura la configuracion de este Fedora en el repo My-distro-fedora
+Documentation=https://github.com/macalderonr07/My-distro-fedora
+
+[Service]
+Type=oneshot
+# __REPO_DIR__ lo sustituye install.sh por la ruta real del repo: codificarla
+# aqui dejaria la unidad rota en cualquier otra ubicacion.
+ExecStart=__REPO_DIR__/sync.sh
+# A proposito NO hace commit ni push: deja el arbol sucio para que al abrir el
+# repo se vea que cambio y lo revises antes de guardar.
+Nice=10
+IOSchedulingClass=idle

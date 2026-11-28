@@ -1,0 +1,11 @@
+[Unit]
+Description=Captura semanal de la configuracion en el repo My-distro-fedora
+
+[Timer]
+OnCalendar=weekly
+# Si la maquina estaba apagada a la hora prevista, corre al arrancar.
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

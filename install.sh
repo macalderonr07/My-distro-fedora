@@ -656,9 +656,165 @@ fase_wallpaper_app() {
     log_warn "  docs/MANUAL.md para los fondos de Wallpaper Engine (Steam Workshop)."
     return 0
 }
-fase_system() { log_info "system: pendiente (tarea 12)"; }
-fase_services() { log_info "services: pendiente (tarea 12)"; }
-fase_post() { log_info "post: pendiente (tarea 12)"; }
+# --- fase 7: /etc (opt-in) ---
+
+# Muestra el diff de cada archivo y pide confirmacion uno por uno. Tocar /etc
+# sin mostrar que cambia es pedir fe, no consentimiento; y un /etc restaurado a
+# ciegas es la via mas corta a un sistema que no arranca.
+fase_system() {
+    ITEMS_FALLIDOS=()
+    local base="$REPO_DIR/system/etc" ruta rel real n=0 omitidos=0
+
+    if [[ ! -d "$base" ]]; then
+        log_warn "no existe system/etc en el repo, nada que aplicar"
+        return 0
+    fi
+
+    log_warn "system: esta fase toca /etc. Cada archivo se muestra antes."
+
+    while IFS= read -r -d '' ruta; do
+        rel=${ruta#"$base"/}
+
+        # Las plantillas NUNCA se aplican: llevan marcadores, no valores.
+        if [[ "$rel" == *.template ]]; then
+            continue
+        fi
+
+        real="/etc/$rel"
+        log_info "system: /etc/$rel"
+        if [[ -f "$real" ]]; then
+            run_cmd diff -u "$real" "$ruta" || true
+        else
+            log_info "  (no existe en el sistema; seria nuevo)"
+        fi
+
+        if confirm "  aplicar /etc/$rel?"; then
+            run_priv install -D -m 644 "$ruta" "$real" ||
+                ITEMS_FALLIDOS+=("etc $rel")
+            n=$((n + 1))
+        else
+            log_info "  omitido"
+            omitidos=$((omitidos + 1))
+        fi
+    done < <(find "$base" -type f -print0 2>/dev/null)
+
+    log_info "system: $n aplicado(s), $omitidos omitido(s)"
+    imprimir_plantilla_grub
+    reportar_fallidos system
+    return 0
+}
+
+# GRUB se imprime, nunca se aplica: los UUID de LUKS y de root son de la
+# instalacion vieja y tras reinstalar son otros.
+imprimir_plantilla_grub() {
+    local plantilla="$REPO_DIR/system/etc/default/grub.template"
+    [[ -f "$plantilla" ]] || return 0
+
+    printf '\n' >&2
+    log_warn "system: /etc/default/grub NO se aplica automaticamente."
+    log_warn "Abajo va la plantilla. Sustituye los marcadores por los UUID"
+    log_warn "nuevos (los saca 'blkid'), copiala a /etc/default/grub y corre:"
+    log_warn "  sudo grub2-mkconfig -o /boot/grub2/grub.cfg"
+    printf '\n' >&2
+    sed 's/^/    /' "$plantilla" >&2
+    printf '\n' >&2
+}
+
+# --- fase 8: servicios ---
+
+fase_services() {
+    ITEMS_FALLIDOS=()
+    instalar_timer_sync
+    habilitar_unidades_sistema
+    habilitar_unidades_usuario
+    reportar_fallidos services
+    return 0
+}
+
+# El timer que corre sync.sh cada semana. Vive en assets/ y no en home/ porque
+# alli el podado de sync.sh lo borraria en la primera captura.
+instalar_timer_sync() {
+    local origen="$REPO_DIR/assets/systemd-user"
+    local destino="$HOME_DIR/.config/systemd/user" unidad base
+
+    if [[ ! -d "$origen" ]]; then
+        log_warn "no existe assets/systemd-user, sin timer de captura"
+        return 0
+    fi
+
+    [[ ${DISTRO_DRY_RUN:-0} == 1 ]] || mkdir -p "$destino"
+
+    for unidad in "$origen"/*.service "$origen"/*.timer; do
+        [[ -e "$unidad" ]] || continue
+        base=$(basename "$unidad")
+        if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+            printf '[dry-run] + ~/.config/systemd/user/%s\n' "$base" >&2
+            continue
+        fi
+        # Con __REPO_DIR__ sin sustituir la unidad queda rota.
+        if ! sed "s|__REPO_DIR__|$REPO_DIR|g" "$unidad" >"$destino/$base"; then
+            log_warn "no pude instalar la unidad $base"
+            ITEMS_FALLIDOS+=("unidad $base")
+        fi
+    done
+
+    run_cmd systemctl --user daemon-reload || log_warn "daemon-reload (user) fallo"
+    run_cmd systemctl --user enable distro-sync.timer ||
+        ITEMS_FALLIDOS+=("timer distro-sync.timer")
+}
+
+habilitar_unidades_sistema() {
+    local base="$REPO_DIR/system/etc/systemd/system" unidad nombre
+    [[ -d "$base" ]] || return 0
+    for unidad in "$base"/*.service "$base"/*.timer; do
+        [[ -e "$unidad" ]] || continue
+        nombre=$(basename "$unidad")
+        run_priv systemctl enable "$nombre" || ITEMS_FALLIDOS+=("unidad $nombre")
+    done
+}
+
+habilitar_unidades_usuario() {
+    local base="$REPO_DIR/home/.config/systemd/user" unidad nombre
+    [[ -d "$base" ]] || return 0
+    # Solo .service y .timer: un .slice no se habilita y systemctl falla con el.
+    for unidad in "$base"/*.service "$base"/*.timer; do
+        [[ -e "$unidad" ]] || continue
+        nombre=$(basename "$unidad")
+        [[ $nombre == distro-sync.* ]] && continue
+        run_cmd systemctl --user enable "$nombre" ||
+            ITEMS_FALLIDOS+=("unidad de usuario $nombre")
+    done
+}
+
+# --- fase 9: refrescos finales ---
+
+# Nunca falla: un gtk-update-icon-cache quejandose no puede marcar el restore
+# entero como roto.
+fase_post() {
+    if command -v fc-cache >/dev/null 2>&1; then
+        run_cmd fc-cache -f || log_warn "post: fc-cache fallo"
+    fi
+
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        run_cmd gtk-update-icon-cache -f -t "$HOME_DIR/.icons" ||
+            log_warn "post: gtk-update-icon-cache fallo"
+    fi
+
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        run_cmd update-desktop-database "$HOME_DIR/.local/share/applications" ||
+            log_warn "post: update-desktop-database fallo"
+    fi
+
+    if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+        run_cmd xdg-user-dirs-update || log_warn "post: xdg-user-dirs-update fallo"
+    fi
+
+    printf '\n' >&2
+    log_info "post: falta un relogin para que la sesion recoja los cambios."
+    log_info "  cierra sesion y entra eligiendo Hyprland en GDM."
+    log_info "  lo que queda a mano esta en docs/MANUAL.md"
+    return 0
+}
 
 # --- orquestación ---
 

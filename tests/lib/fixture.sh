@@ -252,3 +252,29 @@ make_fake_repo_sources() {
 
     printf '%s\n' "$d"
 }
+
+# Imprime la ruta de un repo falso con system/etc, las unidades del timer y
+# unidades de usuario capturadas.
+make_fake_repo_system() {
+    local d
+    d=$(mktemp -d)
+    mkdir -p "$d/system/etc/dnf" "$d/system/etc/bluetooth" "$d/system/etc/default"
+    mkdir -p "$d/system/etc/systemd/system" "$d/assets/systemd-user"
+    mkdir -p "$d/home/.config/systemd/user"
+
+    printf '[main]\nmax_parallel_downloads=5\n' >"$d/system/etc/dnf/dnf.conf"
+    printf '[Policy]\nAutoEnable=false\n' >"$d/system/etc/bluetooth/main.conf"
+    printf '[Unit]\nDescription=auto-cpufreq\n' >"$d/system/etc/systemd/system/auto-cpufreq.service"
+    printf '[Unit]\nDescription=Ollama\n' >"$d/system/etc/systemd/system/ollama.service"
+    printf '# PLANTILLA\nGRUB_CMDLINE_LINUX="rd.luks.uuid=luks-__LUKS_UUID__"\n# grub2-mkconfig\n' \
+        >"$d/system/etc/default/grub.template"
+
+    printf '[Unit]\nDescription=Aether\n[Install]\nWantedBy=default.target\n' \
+        >"$d/home/.config/systemd/user/aether.service"
+    printf '[Slice]\n' >"$d/home/.config/systemd/user/aether.slice"
+
+    cp "$PWD/assets/systemd-user/distro-sync.service" "$d/assets/systemd-user/" 2>/dev/null || true
+    cp "$PWD/assets/systemd-user/distro-sync.timer" "$d/assets/systemd-user/" 2>/dev/null || true
+
+    printf '%s\n' "$d"
+}
