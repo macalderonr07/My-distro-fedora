@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stub de dnf. Reproduce la forma de la salida real, no su contenido.
+args="$*"
+case "$args" in
+*--userinstalled*)
+    printf '%s\n' hyprland waybar SwayNotificationCenter ghostty eza lazygit
+    ;;
+*from_repo*)
+    printf '%s\n' \
+        'hyprland|copr:copr.fedorainfracloud.org:solopasha:hyprland' \
+        'waybar|copr:copr.fedorainfracloud.org:solopasha:hyprland' \
+        'code|code' \
+        'xorg-x11-drv-nvidia|rpmfusion-nonfree-nvidia-driver' \
+        'bash|fedora' \
+        'systemd|updates' \
+        'kernel|19278be6a81040f5b6cbc7bacea5148e'
+    ;;
+*) exit 0 ;;
+esac

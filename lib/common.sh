@@ -93,3 +93,19 @@ backup_file() {
     install -D -m "$modo" "$ruta" "$dest" || return 1
     printf '%s\n' "$dest"
 }
+
+# --- inventario ---
+
+# ¿Está la herramienta? Si no, avisa nombrándola y deja el archivo vacío. En un
+# Fedora recién instalado puede faltar cualquiera de los gestores de paquetes,
+# y eso no es motivo para abortar el inventario completo ni para dejar al
+# usuario sin saber qué lista quedó sin llenar.
+herramienta_lista() {
+    local herramienta=$1 archivo=$2
+    if command -v "$herramienta" >/dev/null 2>&1; then
+        return 0
+    fi
+    log_warn "no está instalado, lista vacía: $herramienta"
+    : >"$archivo"
+    return 1
+}

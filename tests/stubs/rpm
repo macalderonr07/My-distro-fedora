@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+case "$*" in
+*-qa*) printf '%s\n' bash systemd hyprland waybar kernel code ;;
+*) exit 0 ;;
+esac

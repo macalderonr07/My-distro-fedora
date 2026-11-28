@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf 'pywal 3.8.15\n'

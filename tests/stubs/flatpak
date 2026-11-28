@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# pupgui2 sale dos veces en la salida real: la lista debe deduplicar.
+printf '%s\n' md.obsidian.Obsidian com.spotify.Client net.davidotek.pupgui2 \
+    net.davidotek.pupgui2 com.valvesoftware.Steam

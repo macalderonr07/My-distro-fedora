@@ -167,4 +167,40 @@ test_backup_missing_creates_no_dirs() {
     rm -rf "$bk"
 }
 
+# --- herramienta_lista ---
+
+test_herramienta_presente() {
+    local a
+    a=$(mktemp)
+    assert_status 0 en_common 'herramienta_lista ls "$1"' "$a"
+    rm -f "$a"
+}
+
+test_herramienta_ausente_devuelve_1() {
+    local a
+    a=$(mktemp)
+    assert_status 1 en_common 'herramienta_lista no_existe_xyz "$1"' "$a"
+    rm -f "$a"
+}
+
+test_herramienta_ausente_la_nombra() {
+    # Avisar sin decir cuál obliga a adivinar qué lista quedó vacía.
+    local a out
+    a=$(mktemp)
+    out=$(en_common 'herramienta_lista no_existe_xyz "$1"' "$a" 2>&1 || true)
+    assert_contains "$out" "no_existe_xyz"
+    rm -f "$a"
+}
+
+test_herramienta_ausente_deja_lista_vacia() {
+    # install.sh espera que el archivo exista aunque esté vacío.
+    local a
+    a=$(mktemp)
+    printf 'basura previa\n' >"$a"
+    en_common 'herramienta_lista no_existe_xyz "$1"' "$a" >/dev/null 2>&1
+    assert_file_exists "$a"
+    assert_eq "0" "$(stat -c %s "$a")"
+    rm -f "$a"
+}
+
 run_tests

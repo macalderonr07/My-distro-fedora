@@ -77,3 +77,46 @@ huella_repo() {
             sort -z | xargs -0 -r md5sum 2>/dev/null | awk '{print $1}'
     } | md5sum | awk '{print $1}'
 }
+
+# Imprime la ruta de un /etc/yum.repos.d falso con los mismos nombres que el
+# real: 14 COPRs, RPMFusion, Chrome, VSCode, Opera, Azure y los de Fedora.
+make_fake_repos_dir() {
+    local d c
+    d=$(mktemp -d)
+    for c in alternateved:eza atim:lazydocker atim:lazygit \
+        erikreider:SwayNotificationCenter errornointernet:packages \
+        errornointernet:quickshell lihaohong:yazi opuk:bottom \
+        phracek:PyCharm scottames:ghostty sdegler:hyprland \
+        solopasha:hyprland tofik:nwg-shell wezfurlong:wezterm-nightly; do
+        printf '[copr]\nenabled=1\n' >"$d/_copr:copr.fedorainfracloud.org:$c.repo"
+    done
+    for r in azure-cli google-chrome opera rpmfusion-free rpmfusion-free-updates \
+        rpmfusion-nonfree rpmfusion-nonfree-updates rpmfusion-nonfree-nvidia-driver \
+        rpmfusion-nonfree-steam vscode; do
+        printf '[%s]\nenabled=1\n' "$r" >"$d/$r.repo"
+    done
+    for r in fedora fedora-updates fedora-updates-testing fedora-cisco-openh264; do
+        printf '[%s]\nenabled=1\n' "$r" >"$d/$r.repo"
+    done
+    printf '%s\n' "$d"
+}
+
+# Imprime la ruta de un directorio-PATH con lo mínimo que sync.sh necesita,
+# excluyendo las herramientas nombradas como argumentos. Sirve para probar de
+# verdad el caso "la herramienta no está instalada" en una máquina que sí las
+# tiene todas.
+make_path_sin() {
+    local d c excluida salta
+    d=$(mktemp -d)
+    for c in bash sh basename dirname sort grep awk tr find xargs rm cp mkdir \
+        tail head wc stat mktemp cat ln sed cut printf env rsync md5sum \
+        dnf rpm flatpak snap npm pipx cargo code git; do
+        salta=0
+        for excluida in "$@"; do
+            [[ $c == "$excluida" ]] && salta=1
+        done
+        ((salta)) && continue
+        [[ -x /usr/bin/$c ]] && ln -sf "/usr/bin/$c" "$d/$c"
+    done
+    printf '%s\n' "$d"
+}

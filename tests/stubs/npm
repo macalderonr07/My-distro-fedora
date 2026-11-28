@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf '%s\n' /home/u/.npm-global/lib /home/u/.npm-global/lib/node_modules/firebase-tools

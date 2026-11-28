@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+cat <<'SALIDA'
+Name        Version   Rev    Tracking       Publisher     Notes
+core22      20261022  3129   latest/stable  canonical**   base
+dbeaver-ce  26.2.5.2  579    latest/stable  dbeaver-corp  classic
+snapd       2.78      28332  latest/stable  canonical**   snapd
+SALIDA

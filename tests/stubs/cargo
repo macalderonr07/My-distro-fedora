@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf 'wayland-pipewire-idle-inhibit v0.7.1:\n    wayland-pipewire-idle-inhibit\n'
