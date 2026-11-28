@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Restore
+Exec=python3 /home/p1chul1n0/.local/bin/wallpaper-restore.py
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

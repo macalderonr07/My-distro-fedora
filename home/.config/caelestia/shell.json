@@ -1,0 +1,73 @@
+{
+    "appearance": {
+        "transparency": {
+            "enabled": true
+        }
+    },
+    "background": {
+        "wallpaperEnabled": true
+    },
+    "bar": {
+        "activeWindow": {
+            "compact": false,
+            "inverted": true,
+            "showOnHover": true
+        },
+        "clock": {
+            "background": true,
+            "showDate": true
+        },
+        "tray": {
+            "background": true,
+            "compact": true,
+            "recolour": true
+        },
+        "workspaces": {
+            "activeTrail": true,
+            "maxWindowIcons": 5,
+            "occupiedBg": true,
+            "perMonitorWorkspaces": false,
+            "showWindows": false,
+            "shown": 11
+        }
+    },
+    "general": {
+        "apps": {
+            "terminal": [
+                "kitty"
+            ]
+        }
+    },
+    "launcher": {
+        "favouriteApps": [
+            "com.discordapp.Discord",
+            "com.opera.opera-gx",
+            "com.valvesoftware.Steam",
+            "com.spotify.Client"
+        ],
+        "maxWallpapers": 10,
+        "showOnHover": true,
+        "useFuzzy": {
+            "apps": true,
+            "wallpapers": true
+        },
+        "vimKeybinds": false
+    },
+    "notifs": {
+        "openExpanded": true
+    },
+    "services": {
+        "gpuType": "NVIDIA",
+        "maxVolume": 1.5,
+        "visualiserBars": 60
+    },
+    "sidebar": {
+        "dragThreshold": 100
+    },
+    "utilities": {
+        "maxToasts": 4,
+        "toasts": {
+            "nowPlaying": true
+        }
+    }
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Ollama Service
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/home/p1chul1n0/proyectos/aether/venv/bin:/home/p1chul1n0/.local/bin:/usr/local/bin:/usr/bin:/var/lib/snapd/snap/bin"
+
+[Install]
+WantedBy=default.target

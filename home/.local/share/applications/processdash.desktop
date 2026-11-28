@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Process Dashboard
+Comment=Herramienta de seguimiento de metricas PSP/TSP
+Exec=java -jar /home/p1chul1n0/.local/share/pdash/pspdash.jar
+Icon=/home/p1chul1n0/.local/share/pdash/dashicon.png
+Terminal=false
+Categories=Development;ProjectManagement;
+StartupWMClass=Dashboard

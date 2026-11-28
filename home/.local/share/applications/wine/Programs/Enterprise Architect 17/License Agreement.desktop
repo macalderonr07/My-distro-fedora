@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=License Agreement
+Exec=env "WINEPREFIX=/home/p1chul1n0/.wine" wine "C:\\\\users\\\\p1chul1n0\\\\AppData\\\\Roaming\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\Enterprise Architect 17\\\\License Agreement.lnk"
+Type=Application
+StartupNotify=true
+Path=/home/p1chul1n0/.wine/drive_c/Program Files/Sparx Systems/EA Trial/
+Icon=BE29_License.0
+StartupWMClass=license.txt

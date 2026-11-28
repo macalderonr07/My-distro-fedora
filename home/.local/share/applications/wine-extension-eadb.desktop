@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Enterprise Architect - UML Development Tool
+MimeType=application/x-wine-extension-eadb;
+Exec=env "WINEPREFIX=/home/p1chul1n0/.wine" wine start /ProgIDOpen "EA.Document.eadb" %f
+NoDisplay=true
+StartupNotify=true
+Icon=4DFA_EA.0

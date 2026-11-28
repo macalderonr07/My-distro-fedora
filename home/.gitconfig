@@ -1,0 +1,9 @@
+[user]
+	name = macalderonr07
+	email = macalderonr@puce.edu.ec
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential

@@ -1,0 +1,6 @@
+# This file contains fish universal variable definitions.
+# VERSION: 3.0
+SETUVAR --export QT_QPA_PLATFORMTHEME:qt6ct
+SETUVAR --export XDG_CURRENT_DESKTOP:Hyprland
+SETUVAR __fish_initialized:4300
+SETUVAR fish_user_paths:/home/p1chul1n0/\x2eopencode/bin\x1e/home/p1chul1n0/\x2ecargo/bin\x1e/home/p1chul1n0/\x2elocal/bin

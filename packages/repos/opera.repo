@@ -1,0 +1,6 @@
+[opera]
+name=Opera stable repo
+baseurl=https://rpm.opera.com/rpm
+enabled=1
+gpgcheck=1
+gpgkey=https://rpm.opera.com/rpmrepo.key

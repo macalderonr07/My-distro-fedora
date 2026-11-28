@@ -1,0 +1,9 @@
+[Desktop Entry] 
+Version=1.0
+Name=Opera
+Comment=Fast and secure web browser
+Exec=env LD_PRELOAD= opera %U --use-angle=gl --ozone-plataform-hint=wayland
+Icon=opera
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/unknown;x-scheme-handler/about;x-scheme-handler/https;x-scheme-handler/http;text/html;

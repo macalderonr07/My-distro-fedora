@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Arreglar audio
+Comment=Reinicia PipeWire, PipeWire-Pulse y WirePlumber cuando el audio se cuelga
+Exec=/home/p1chul1n0/.local/bin/fix-audio.sh
+Icon=multimedia-volume-control
+Categories=Utility;Audio;
+Terminal=false
+StartupNotify=true

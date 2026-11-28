@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Invest Analyzer
+Comment=Análisis de acciones y cripto: fundamentales, indicadores técnicos y noticias
+Exec=/home/p1chul1n0/.local/bin/invest-analyzer.sh
+Icon=office-chart-line
+Categories=Office;Finance;
+Terminal=false
+StartupNotify=true

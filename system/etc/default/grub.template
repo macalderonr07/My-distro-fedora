@@ -1,0 +1,22 @@
+# PLANTILLA — install.sh NUNCA aplica este archivo automáticamente.
+#
+# Los UUID de abajo están redactados porque son de ESTA instalación. Tras
+# reinstalar Fedora son otros y copiar estos a ciegas deja un sistema que no
+# arranca.
+#
+# Para aplicarlo a mano, tras restaurar:
+#   1. blkid                       # encontrar el UUID nuevo de la partición LUKS
+#   2. sustituir __LUKS_UUID__ y __ROOT_UUID__ por los valores nuevos
+#   3. copiar el resultado a /etc/default/grub
+#   4. sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+#
+# Lo que NO es específico de esta instalación (banderas de NVIDIA, blacklist de
+# nouveau) sí es portable y se conserva tal cual.
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR="$(sed 's, release .*$,,g' /etc/system-release)"
+GRUB_DEFAULT=saved
+GRUB_DISABLE_SUBMENU=true
+GRUB_TERMINAL_OUTPUT="console"
+GRUB_CMDLINE_LINUX="rd.driver.blacklist=nouveau modprobe.blacklist=nouveau nvidia-drm.modeset=1 nvidia_drm.fbdev=1 rd.luks.uuid=luks-__LUKS_UUID__ rhgb quiet rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core"
+GRUB_DISABLE_RECOVERY="true"
+GRUB_ENABLE_BLSCFG=true

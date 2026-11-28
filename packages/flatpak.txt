@@ -1,0 +1,15 @@
+com.discordapp.Discord
+com.github.tchx84.Flatseal
+com.heroicgameslauncher.hgl
+com.opera.opera-gx
+com.rtosta.zapzap
+com.spotify.Client
+com.usebottles.bottles
+com.valvesoftware.Steam
+dev.vencord.Vesktop
+io.dbeaver.DBeaverCommunity
+md.obsidian.Obsidian
+net.davidotek.pupgui2
+org.apache.netbeans
+org.pgadmin.pgadmin4
+org.vinegarhq.Sober

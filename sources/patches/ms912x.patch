@@ -1,0 +1,57 @@
+diff --git a/ms912x_drv.c b/ms912x_drv.c
+index 7ad2ccc..f5fe8eb 100644
+--- a/ms912x_drv.c
++++ b/ms912x_drv.c
+@@ -2,6 +2,8 @@
+ 
+ #include <linux/module.h>
+ 
++#include <drm/clients/drm_client_setup.h>
++#include <drm/drm_fbdev_ttm.h>
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_crtc_helper.h>
+ #include <drm/drm_damage_helper.h>
+@@ -54,6 +56,7 @@ ms912x_driver_gem_prime_import(struct drm_device *dev, struct dma_buf *dma_buf)
+ DEFINE_DRM_GEM_FOPS(ms912x_driver_fops);
+ 
+ static const struct drm_driver driver = {
++	DRM_FBDEV_TTM_DRIVER_OPS,
+ 	.driver_features = DRIVER_ATOMIC | DRIVER_GEM | DRIVER_MODESET,
+ 
+ 	/* GEM hooks */
+@@ -63,7 +66,6 @@ static const struct drm_driver driver = {
+ 
+ 	.name = DRIVER_NAME,
+ 	.desc = DRIVER_DESC,
+-	.date = DRIVER_DATE,
+ 	.major = DRIVER_MAJOR,
+ 	.minor = DRIVER_MINOR,
+ 	.patchlevel = DRIVER_PATCHLEVEL,
+diff --git a/ms912x_transfer.c b/ms912x_transfer.c
+index f14b064..9cf2940 100644
+--- a/ms912x_transfer.c
++++ b/ms912x_transfer.c
+@@ -1,4 +1,4 @@
+-
++#include <drm/drm_fbdev_ttm.h>
+ #include <linux/dma-buf.h>
+ #include <linux/vmalloc.h>
+ 
+@@ -9,7 +9,7 @@
+ 
+ static void ms912x_request_timeout(struct timer_list *t)
+ {
+-	struct ms912x_usb_request *request = from_timer(request, t, timer);
++	struct ms912x_usb_request *request = timer_container_of(request, t, timer);
+ 	usb_sg_cancel(&request->sgr);
+ }
+ 
+@@ -28,7 +28,7 @@ static void ms912x_request_work(struct work_struct *work)
+ 		    request->transfer_len, GFP_KERNEL);
+ 	mod_timer(&request->timer, jiffies + msecs_to_jiffies(5000));
+ 	usb_sg_wait(sgr);
+-	del_timer_sync(&request->timer);
++	timer_delete_sync(&request->timer);
+ 	complete(&request->done);
+ }
+ 

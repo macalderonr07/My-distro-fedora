@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Engine Caelestia
+Comment=Elegir y aplicar fondos animados de Wallpaper Engine
+Exec=/home/p1chul1n0/.local/bin/wallpaper-app.py
+Icon=preferences-desktop-wallpaper
+Categories=Utility;
+Terminal=false
+StartupNotify=true

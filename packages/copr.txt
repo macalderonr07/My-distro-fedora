@@ -1,0 +1,14 @@
+alternateved/eza
+atim/lazydocker
+atim/lazygit
+erikreider/SwayNotificationCenter
+errornointernet/packages
+errornointernet/quickshell
+lihaohong/yazi
+opuk/bottom
+phracek/PyCharm
+scottames/ghostty
+sdegler/hyprland
+solopasha/hyprland
+tofik/nwg-shell
+wezfurlong/wezterm-nightly

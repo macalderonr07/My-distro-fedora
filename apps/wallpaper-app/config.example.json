@@ -1,0 +1,11 @@
+{
+  "pauseWhenCovered": true,
+  "pauseOnFullscreen": true,
+  "coverageThreshold": 0.98,
+  "lowerFpsOnBattery": true,
+  "batteryFps": 24,
+  "debounceMs": 250,
+  "powerPollSeconds": 20,
+  "syncColours": true,
+  "usePywal": true
+}
