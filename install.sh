@@ -169,8 +169,168 @@ fase_preflight() {
 
 # --- fases 1 a 9: las llenan las tareas 9 a 12 del plan ---
 
-fase_repos() { log_info "repos: pendiente (tarea 9)"; }
-fase_packages() { log_info "packages: pendiente (tarea 9)"; }
+# Elementos que no se pudieron instalar en la fase actual. Se reportan al
+# final de la fase en vez de abortarla: en Fedora 45 algún COPR estará
+# retirado, y morir en el paquete 40 de 500 es peor que seguir y decirlo.
+declare -a ITEMS_FALLIDOS=()
+
+# Lee una lista de packages/, sin comentarios ni líneas vacías. Avisa
+# nombrando el archivo si no existe, para que no haya listas que se quedan sin
+# aplicar en silencio.
+leer_lista() {
+    local archivo="$REPO_DIR/packages/$1"
+    if [[ ! -f "$archivo" ]]; then
+        log_warn "no existe la lista, omito: packages/$1"
+        return 0
+    fi
+    grep -v '^[[:space:]]*#' "$archivo" 2>/dev/null | grep -v '^[[:space:]]*$' || true
+}
+
+reportar_fallidos() {
+    local fase=$1 item
+    ((${#ITEMS_FALLIDOS[@]} == 0)) && return 0
+    log_warn "$fase: ${#ITEMS_FALLIDOS[@]} elemento(s) no se pudieron instalar:"
+    for item in "${ITEMS_FALLIDOS[@]}"; do
+        log_warn "  - $item"
+    done
+    log_warn "$fase: revisa cada uno a mano; puede que ya no exista upstream"
+}
+
+# --- fase 1: repos ---
+
+# Tiene que correr ANTES de la fase 2: sin los COPRs habilitados, dnf no
+# encuentra hyprland, ghostty, quickshell ni la mitad del rice.
+fase_repos() {
+    ITEMS_FALLIDOS=()
+    local copr archivo base n=0
+
+    while IFS= read -r copr; do
+        [[ -z $copr ]] && continue
+        n=$((n + 1))
+        run_priv dnf copr enable -y "$copr" || ITEMS_FALLIDOS+=("copr $copr")
+    done < <(leer_lista copr.txt)
+    log_info "repos: $n copr(s) intentado(s)"
+
+    if [[ -d "$REPO_DIR/packages/repos" ]]; then
+        for archivo in "$REPO_DIR/packages/repos"/*.repo; do
+            [[ -e "$archivo" ]] || continue
+            base=$(basename "$archivo")
+            run_priv install -m 644 "$archivo" "/etc/yum.repos.d/$base" ||
+                ITEMS_FALLIDOS+=("repo $base")
+        done
+    else
+        log_warn "no existe packages/repos/, sin repos de terceros que copiar"
+    fi
+
+    reportar_fallidos repos
+    return 0
+}
+
+# --- fase 2: paquetes ---
+
+fase_packages() {
+    ITEMS_FALLIDOS=()
+    instalar_rpms
+    instalar_flatpaks
+    instalar_snaps
+    instalar_menores
+    reportar_fallidos packages
+    return 0
+}
+
+instalar_rpms() {
+    local -a lista=()
+    local p
+    mapfile -t lista < <(leer_lista rpm-explicit.txt)
+    ((${#lista[@]} == 0)) && return 0
+
+    log_info "packages: ${#lista[@]} paquete(s) rpm"
+    if run_priv dnf install -y "${lista[@]}"; then
+        return 0
+    fi
+
+    # Un solo paquete desaparecido hace fallar el lote entero. El reintento
+    # uno a uno existe para aislar la baja, no para rendirse con el resto.
+    log_warn "packages: el lote falló; reintento uno a uno para aislar las bajas"
+    for p in "${lista[@]}"; do
+        run_priv dnf install -y "$p" || ITEMS_FALLIDOS+=("rpm $p")
+    done
+}
+
+instalar_flatpaks() {
+    local app
+    command -v flatpak >/dev/null 2>&1 || {
+        log_warn "packages: flatpak no está instalado, omito sus apps"
+        return 0
+    }
+    while IFS= read -r app; do
+        [[ -z $app ]] && continue
+        run_priv flatpak install -y --noninteractive flathub "$app" ||
+            ITEMS_FALLIDOS+=("flatpak $app")
+    done < <(leer_lista flatpak.txt)
+}
+
+instalar_snaps() {
+    local nombre marca
+    command -v snap >/dev/null 2>&1 || {
+        log_warn "packages: snap no está instalado, omito sus paquetes"
+        return 0
+    }
+    while read -r nombre marca; do
+        [[ -z $nombre ]] && continue
+        # "classic" es una marca del inventario, no parte del nombre: sin el
+        # flag, snap install dbeaver-ce falla pidiéndolo.
+        if [[ ${marca:-} == classic ]]; then
+            run_priv snap install --classic "$nombre" ||
+                ITEMS_FALLIDOS+=("snap $nombre")
+        else
+            run_priv snap install "$nombre" || ITEMS_FALLIDOS+=("snap $nombre")
+        fi
+    done < <(leer_lista snap.txt)
+}
+
+# npm, pipx, cargo y las extensiones de VSCode instalan en $HOME: van SIN
+# elevar privilegios, porque con sudo dejarían los archivos con dueño root.
+instalar_menores() {
+    local item
+
+    if command -v npm >/dev/null 2>&1; then
+        while IFS= read -r item; do
+            [[ -z $item ]] && continue
+            run_cmd npm install -g "$item" || ITEMS_FALLIDOS+=("npm $item")
+        done < <(leer_lista npm-global.txt)
+    else
+        log_warn "packages: npm no está instalado, omito sus paquetes globales"
+    fi
+
+    if command -v pipx >/dev/null 2>&1; then
+        while IFS= read -r item; do
+            [[ -z $item ]] && continue
+            run_cmd pipx install "$item" || ITEMS_FALLIDOS+=("pipx $item")
+        done < <(leer_lista pipx.txt)
+    else
+        log_warn "packages: pipx no está instalado, omito sus paquetes"
+    fi
+
+    if command -v cargo >/dev/null 2>&1; then
+        while IFS= read -r item; do
+            [[ -z $item ]] && continue
+            run_cmd cargo install "$item" || ITEMS_FALLIDOS+=("cargo $item")
+        done < <(leer_lista cargo.txt)
+    else
+        log_warn "packages: cargo no está instalado, omito sus binarios"
+    fi
+
+    if command -v code >/dev/null 2>&1; then
+        while IFS= read -r item; do
+            [[ -z $item ]] && continue
+            run_cmd code --install-extension "$item" ||
+                ITEMS_FALLIDOS+=("vscode $item")
+        done < <(leer_lista vscode-extensions.txt)
+    else
+        log_warn "packages: code no está instalado, omito las extensiones"
+    fi
+}
 fase_home() { log_info "home: pendiente (tarea 10)"; }
 fase_assets() { log_info "assets: pendiente (tarea 10)"; }
 fase_sources() { log_info "sources: pendiente (tarea 11)"; }

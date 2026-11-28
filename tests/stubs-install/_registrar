@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Stub compartido: registra cómo se le llamó y falla para los casos que las
+# pruebas necesitan ver fallar.
+nombre=$(basename "$0")
+printf '%s %s\n' "$nombre" "$*" >>"${STUB_LOG:-/dev/null}"
+case "$nombre $*" in
+*"copr enable"*retirado/muerto*) exit 1 ;;
+*paquete-fantasma*) exit 1 ;;
+*extension.inexistente*) exit 1 ;;
+esac
+exit 0

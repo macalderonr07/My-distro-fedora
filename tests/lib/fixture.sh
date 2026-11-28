@@ -165,3 +165,31 @@ make_fake_clone() {
     git -C "$d" commit -qm "inicial"
     printf '%s\n' "$d"
 }
+
+# Imprime la ruta de un repo falso con las listas de paquetes que install.sh
+# consume, incluyendo un COPR retirado y un paquete inexistente para poder
+# comprobar que una baja no mata la instalación (Review Focus 4).
+make_fake_repo_pkgs() {
+    local d
+    d=$(mktemp -d)
+    mkdir -p "$d/packages/repos"
+
+    printf '%s\n' solopasha/hyprland scottames/ghostty retirado/muerto \
+        >"$d/packages/copr.txt"
+    printf '[rpmfusion-free]\nenabled=1\n' >"$d/packages/repos/rpmfusion-free.repo"
+    printf '[vscode]\nenabled=1\n' >"$d/packages/repos/vscode.repo"
+
+    printf '%s\n' hyprland waybar paquete-fantasma ghostty \
+        >"$d/packages/rpm-explicit.txt"
+    printf '%s\n' md.obsidian.Obsidian com.spotify.Client >"$d/packages/flatpak.txt"
+    printf 'dbeaver-ce classic\n' >"$d/packages/snap.txt"
+    printf 'firebase-tools\n' >"$d/packages/npm-global.txt"
+    printf 'pywal\n' >"$d/packages/pipx.txt"
+    printf 'wayland-pipewire-idle-inhibit\n' >"$d/packages/cargo.txt"
+    printf '%s\n' anthropic.claude-code dbaeumer.vscode-eslint \
+        >"$d/packages/vscode-extensions.txt"
+    : >"$d/packages/rpm-thirdparty.txt"
+    printf '%s\n' bash systemd >"$d/packages/rpm-all.txt"
+
+    printf '%s\n' "$d"
+}
