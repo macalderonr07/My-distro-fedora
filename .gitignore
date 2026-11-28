@@ -1,0 +1,64 @@
+# Segunda red contra secretos. La primera es DENY en lib/manifest.sh, la
+# tercera es .githooks/pre-commit. Si algo llega aquí, sync.sh falló.
+**/.ssh/
+**/.gnupg/
+**/.netrc
+**/.pki/
+**/gh/hosts.yml
+**/gh/config.yml
+**/.claude.json
+**/.claude.json.*
+**/Claude/
+**/opencode/
+**/Cookies
+**/Cookies-journal
+**/Trust Tokens
+**/Trust Tokens-journal
+**/SingletonCookie
+**/pulse/cookie
+*token*
+*secret*
+*credential*
+*.key
+*.pem
+
+# Artefactos de build y caché que nunca deben versionarse
+**/build/
+**/build-local/
+**/target/
+**/dist/
+**/node_modules/
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/previews/
+
+# Ruido histórico de esta máquina
+**/hypr_bak/
+**/hypr.migration-backup-*/
+**/pre-update-*/
+*.bak
+*.bak[0-9]
+
+# Espacio de trabajo de los scripts de superpowers
+.superpowers/
+
+# Capa FORCE (spec §8.1): estas rutas entran íntegras y ganan sobre todo lo
+# anterior. Sin estas negaciones, `*.bak` se comería
+# .config/caelestia/monitors.lua.bak, que el spec manda versionar.
+!home/.config/caelestia/
+!home/.config/caelestia/**
+!home/.config/quickshell/config.json
+!home/.config/quickshell/qml_color.json
+!home/.config/quickshell/GlobalStates.qml
+!home/.config/quickshell/start_caelestia.sh
+!home/.config/quickshell/Caelestia/
+!home/.config/quickshell/Caelestia/**
+!home/.config/quickshell/modules/
+!home/.config/quickshell/modules/**
+!home/.config/quickshell/overview/
+!home/.config/quickshell/overview/**
+!home/.config/quickshell/services/
+!home/.config/quickshell/services/**
+!apps/wallpaper-app/
+!apps/wallpaper-app/**
