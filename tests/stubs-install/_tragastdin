@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Imita a sudo: lee una linea de stdin (la "contrasena") antes de ejecutar.
+# Si el bucle que lo invoca tiene su lista en stdin, se come un elemento.
+read -r _ 2>/dev/null || true
+exec "$@"

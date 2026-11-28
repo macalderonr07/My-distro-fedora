@@ -90,6 +90,20 @@ test_live_coprs_still_enabled_after_failure() {
     rm -rf "$h" "$r" "$l"
 }
 
+test_all_coprs_attempted_when_priv_reads_stdin() {
+    # sudo pide la contrasena por stdin. Si el bucle tiene la lista de COPRs en
+    # stdin, sudo se come un COPR por cada invocacion y la mitad no se habilita.
+    local h r l
+    h=$(mktemp -d)
+    r=$(make_fake_repo_pkgs)
+    l=$(mktemp)
+    STUB_LOG="$l" PATH="$RAIZ/tests/stubs-install:$PATH" \
+        DISTRO_PRIV_CMD="$RAIZ/tests/stubs-install/_tragastdin" \
+        "$RAIZ/install.sh" --home="$h" --repo="$r" --only=1 --yes >/dev/null 2>&1
+    assert_eq "3" "$(grep -c 'copr enable' "$l")"
+    rm -rf "$h" "$r" "$l"
+}
+
 # --- fase 2: paquetes ---
 
 test_dnf_install_called() {

@@ -75,17 +75,41 @@ test_confirm_assume_yes() {
     assert_status 0 en_common 'DISTRO_ASSUME_YES=1 confirm "seguir?"'
 }
 
-test_confirm_accepts_si() {
-    assert_status 0 bash -c 'source lib/common.sh; printf "s\n" | confirm "seguir?"'
+# confirm lee de /dev/tty cuando hay terminal, para no comerse la entrada del
+# bucle que la invoca (ver el bug critico de la fase 7).
+# DISTRO_NO_TTY=1 fuerza la ruta de respaldo, asi que estas pruebas ejercitan
+# el caso sin terminal, que es el de cron y las tuberias.
+_confirm_sin_tty() {
+    local respuesta=$1 prompt=$2
+    printf "$respuesta" |
+        DISTRO_NO_TTY=1 bash -c 'source lib/common.sh; confirm "$1"' _ "$prompt"
 }
 
-test_confirm_rejects_no() {
-    assert_status 1 bash -c 'source lib/common.sh; printf "n\n" | confirm "seguir?"'
+test_confirm_accepts_si_via_stdin() {
+    assert_status 0 _confirm_sin_tty 's\n' 'seguir?'
+}
+
+test_confirm_rejects_no_via_stdin() {
+    assert_status 1 _confirm_sin_tty 'n\n' 'seguir?'
 }
 
 test_confirm_empty_answer_is_no() {
     # El valor por defecto de una confirmación destructiva nunca es "sí".
-    assert_status 1 bash -c 'source lib/common.sh; printf "\n" | confirm "borrar /etc?"'
+    assert_status 1 _confirm_sin_tty '\n' 'borrar /etc?'
+}
+
+test_confirm_does_not_eat_loop_input() {
+    # El bug critico que esto arregla: con `confirm` leyendo de stdin, un bucle
+    # alimentado por una tuberia perdia un elemento por cada pregunta. Aqui el
+    # bucle tiene 3 elementos en stdin y debe procesar los 3.
+    local n
+    n=$(printf 'a\nb\nc\n' | bash -c '
+        cd "$1"; source lib/common.sh
+        DISTRO_ASSUME_YES=1
+        n=0
+        while IFS= read -r x <&3; do confirm "y $x?" >/dev/null 2>&1; n=$((n+1)); done 3< <(printf "a\nb\nc\n")
+        printf "%s" "$n"' _ "$PWD")
+    assert_eq "3" "$n"
 }
 
 # --- run_priv / run_cmd ---

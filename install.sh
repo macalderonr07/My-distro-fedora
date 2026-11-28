@@ -204,11 +204,13 @@ fase_repos() {
     ITEMS_FALLIDOS=()
     local copr archivo base n=0
 
-    while IFS= read -r copr; do
+    # La lista entra por el fd 3: sudo pide la contrasena por stdin y, si la
+    # lista estuviera ahi, se comeria un COPR por cada invocacion.
+    while IFS= read -r copr <&3; do
         [[ -z $copr ]] && continue
         n=$((n + 1))
         run_priv dnf copr enable -y "$copr" || ITEMS_FALLIDOS+=("copr $copr")
-    done < <(leer_lista copr.txt)
+    done 3< <(leer_lista copr.txt)
     log_info "repos: $n copr(s) intentado(s)"
 
     if [[ -d "$REPO_DIR/packages/repos" ]]; then
@@ -263,11 +265,11 @@ instalar_flatpaks() {
         log_warn "packages: flatpak no está instalado, omito sus apps"
         return 0
     }
-    while IFS= read -r app; do
+    while IFS= read -r app <&3; do
         [[ -z $app ]] && continue
         run_priv flatpak install -y --noninteractive flathub "$app" ||
             ITEMS_FALLIDOS+=("flatpak $app")
-    done < <(leer_lista flatpak.txt)
+    done 3< <(leer_lista flatpak.txt)
 }
 
 instalar_snaps() {
@@ -276,7 +278,7 @@ instalar_snaps() {
         log_warn "packages: snap no está instalado, omito sus paquetes"
         return 0
     }
-    while read -r nombre marca; do
+    while read -r nombre marca <&3; do
         [[ -z $nombre ]] && continue
         # "classic" es una marca del inventario, no parte del nombre: sin el
         # flag, snap install dbeaver-ce falla pidiéndolo.
@@ -286,7 +288,7 @@ instalar_snaps() {
         else
             run_priv snap install "$nombre" || ITEMS_FALLIDOS+=("snap $nombre")
         fi
-    done < <(leer_lista snap.txt)
+    done 3< <(leer_lista snap.txt)
 }
 
 # npm, pipx, cargo y las extensiones de VSCode instalan en $HOME: van SIN
@@ -295,38 +297,38 @@ instalar_menores() {
     local item
 
     if command -v npm >/dev/null 2>&1; then
-        while IFS= read -r item; do
+        while IFS= read -r item <&3; do
             [[ -z $item ]] && continue
             run_cmd npm install -g "$item" || ITEMS_FALLIDOS+=("npm $item")
-        done < <(leer_lista npm-global.txt)
+        done 3< <(leer_lista npm-global.txt)
     else
         log_warn "packages: npm no está instalado, omito sus paquetes globales"
     fi
 
     if command -v pipx >/dev/null 2>&1; then
-        while IFS= read -r item; do
+        while IFS= read -r item <&3; do
             [[ -z $item ]] && continue
             run_cmd pipx install "$item" || ITEMS_FALLIDOS+=("pipx $item")
-        done < <(leer_lista pipx.txt)
+        done 3< <(leer_lista pipx.txt)
     else
         log_warn "packages: pipx no está instalado, omito sus paquetes"
     fi
 
     if command -v cargo >/dev/null 2>&1; then
-        while IFS= read -r item; do
+        while IFS= read -r item <&3; do
             [[ -z $item ]] && continue
             run_cmd cargo install "$item" || ITEMS_FALLIDOS+=("cargo $item")
-        done < <(leer_lista cargo.txt)
+        done 3< <(leer_lista cargo.txt)
     else
         log_warn "packages: cargo no está instalado, omito sus binarios"
     fi
 
     if command -v code >/dev/null 2>&1; then
-        while IFS= read -r item; do
+        while IFS= read -r item <&3; do
             [[ -z $item ]] && continue
             run_cmd code --install-extension "$item" ||
                 ITEMS_FALLIDOS+=("vscode $item")
-        done < <(leer_lista vscode-extensions.txt)
+        done 3< <(leer_lista vscode-extensions.txt)
     else
         log_warn "packages: code no está instalado, omito las extensiones"
     fi
@@ -413,7 +415,7 @@ procesar_assets() {
         return 0
     fi
 
-    while IFS= read -r linea || [[ -n $linea ]]; do
+    while IFS= read -r linea <&3 || [[ -n $linea ]]; do
         [[ -z $linea || $linea == \#* ]] && continue
         IFS=$'\t' read -r nombre metodo origen destino <<<"$linea"
         case $metodo in
@@ -434,7 +436,7 @@ procesar_assets() {
             ;;
         *) log_warn "método desconocido ($metodo) para $nombre, omito" ;;
         esac
-    done <"$tsv"
+    done 3<"$tsv"
 }
 
 instalar_zip() {
@@ -499,13 +501,13 @@ fase_sources() {
         return 0
     fi
 
-    while IFS= read -r linea || [[ -n $linea ]]; do
+    while IFS= read -r linea <&3 || [[ -n $linea ]]; do
         [[ -z $linea || $linea == \#* ]] && continue
         IFS=$'\t' read -r url commit destino build <<<"$linea"
         n=$((n + 1))
         reponer_clon "$url" "$commit" "$destino" "$build" ||
             ITEMS_FALLIDOS+=("upstream $destino")
-    done <"$tsv"
+    done 3<"$tsv"
 
     depositar_clone_extras
     log_info "sources: $n clon(es) procesado(s)"
@@ -672,7 +674,9 @@ fase_system() {
 
     log_warn "system: esta fase toca /etc. Cada archivo se muestra antes."
 
-    while IFS= read -r -d '' ruta; do
+    # La lista entra por el fd 3: `confirm` pregunta dentro de este bucle y
+    # leyendo de stdin se comeria los archivos que todavia no ha ofrecido.
+    while IFS= read -r -d '' ruta <&3; do
         rel=${ruta#"$base"/}
 
         # Las plantillas NUNCA se aplican: llevan marcadores, no valores.
@@ -696,7 +700,7 @@ fase_system() {
             log_info "  omitido"
             omitidos=$((omitidos + 1))
         fi
-    done < <(find "$base" -type f -print0 2>/dev/null)
+    done 3< <(find "$base" -type f -print0 2>/dev/null)
 
     log_info "system: $n aplicado(s), $omitidos omitido(s)"
     imprimir_plantilla_grub

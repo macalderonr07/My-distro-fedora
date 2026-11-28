@@ -95,6 +95,23 @@ test_system_dry_run_applies_nothing() {
     rm -rf "$h" "$r" "$l"
 }
 
+test_every_etc_file_is_offered() {
+    # Si `confirm` lee de stdin, y stdin del bucle es la salida de `find`, cada
+    # pregunta se come un archivo de la lista: la mitad de /etc no se ofrece
+    # nunca y la respuesta del usuario es una ruta. Son 4 archivos (el
+    # .template no cuenta).
+    local h r l out n
+    h=$(mktemp -d)
+    r=$(make_fake_repo_system)
+    l=$(mktemp)
+    out=$(printf 's\ns\ns\ns\n' | STUB_LOG="$l" PATH="$RAIZ/tests/stubs-install:$PATH" \
+        DISTRO_PRIV_CMD="" HOME="$h" "$RAIZ/install.sh" --home="$h" --repo="$r" \
+        --only=7 --with-system 2>&1 || true)
+    n=$(printf '%s\n' "$out" | grep -c '^==> system: /etc/')
+    assert_eq "4" "$n"
+    rm -rf "$h" "$r" "$l"
+}
+
 # --- fase 8: servicios ---
 
 test_system_units_enabled() {

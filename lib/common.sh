@@ -5,6 +5,7 @@
 # Variables de entorno que gobiernan el comportamiento:
 #   DISTRO_DRY_RUN=1      run_priv/run_cmd anuncian en vez de ejecutar
 #   DISTRO_ASSUME_YES=1   confirm devuelve 0 sin preguntar
+#   DISTRO_NO_TTY=1       confirm lee de stdin en vez de /dev/tty
 #   DISTRO_PRIV_CMD=...   con qué elevar privilegios (por defecto sudo).
 #                         Vacío = ejecutar sin elevar. Las pruebas lo usan
 #                         para interceptar todo lo que tocaría el sistema.
@@ -36,11 +37,21 @@ require_cmd() {
 
 # Pregunta sí/no. El defecto es NO: install.sh la usa antes de sobreescribir
 # archivos de /etc, y ahí un "enter" distraído no puede significar "adelante".
+# Lee de /dev/tty, no de stdin. install.sh pregunta dentro de bucles cuya
+# entrada es la lista de archivos: leyendo de stdin, la "respuesta" del usuario
+# seria una ruta y cada pregunta se comeria un elemento de la lista. Si no hay
+# terminal (cron, tuberia), cae a stdin.
 confirm() {
     [[ ${DISTRO_ASSUME_YES:-0} == 1 ]] && return 0
     local resp
     printf '%s [s/N] ' "$*" >&2
-    read -r resp || resp=""
+    # DISTRO_NO_TTY=1 fuerza la ruta de stdin: es la costura con la que las
+    # pruebas ejercitan el caso sin terminal (cron, tuberia).
+    if [[ ${DISTRO_NO_TTY:-0} != 1 && -r /dev/tty ]]; then
+        read -r resp </dev/tty || resp=""
+    else
+        read -r resp || resp=""
+    fi
     [[ $resp == [sSyY]* ]]
 }
 
