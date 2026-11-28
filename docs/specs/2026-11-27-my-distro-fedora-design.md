@@ -84,7 +84,8 @@ Esto fracasa, aunque técnicamente funcione, si:
 | `snapd` activo con `dbeaver-ce` (classic) | Cuarta fuente de paquetes, además de dnf, flatpak y los builds upstream. |
 | `/etc` realmente modificado (verificado con `rpm -Va`): `dnf.conf`, `bluetooth/main.conf` (`AutoEnable=false`), `sysconfig/livesys`, 4 `.repo` | Confirma que `system/` es corto y acotado. `livesys` es residuo del instalador y se excluye. |
 | 14 COPRs + RPMFusion + Chrome + VSCode + Opera + Azure CLI | Los repos se habilitan **antes** de instalar paquetes, o la instalación falla. |
-| `dnf repoquery --userinstalled` devuelve 0 en este sistema | Hay que derivar la lista explícita del historial de dnf, con `rpm -qa` como red de seguridad. |
+| `dnf repoquery --userinstalled -C` devuelve 524 paquetes (verificado en la Tarea 6; lo que no existe en dnf5 es `dnf history userinstalled`) | Esa es la fuente de `rpm-explicit.txt`, con `rpm -qa` como red de seguridad. |
+| 78 paquetes vienen de repos de terceros (COPRs, RPMFusion, code), derivables de `%{from_repo}` descartando los repos base y el de la ISO, que tiene nombre de hash | Se añade `packages/rpm-thirdparty.txt`: es la lista corta y de alta señal que justifica habilitar cada COPR. |
 | Ruido acumulado: `hypr_bak`, `hypr.migration-backup-*`, `hyprland.conf.bak{,2,3}`, `pre-update-*` | No entran al repo. Se excluyen en el allowlist. |
 | Base del rice: `JaKooLit/Fedora-Hyprland` | Se documenta como punto de partida en el runbook. |
 
@@ -133,6 +134,7 @@ My-distro-fedora/
 ├── packages/
 │   ├── rpm-explicit.txt       # lo que se instala (derivado del historial)
 │   ├── rpm-all.txt            # snapshot completo, solo para diff
+│   ├── rpm-thirdparty.txt     # 78 paquetes que NO vienen de Fedora
 │   ├── flatpak.txt            # 16 apps
 │   ├── snap.txt               # core22, snapd, dbeaver-ce (classic)
 │   ├── copr.txt               # 14 coprs a habilitar
