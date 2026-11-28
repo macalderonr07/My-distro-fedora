@@ -64,15 +64,29 @@ guardar. Un timer de systemd lo corre semanalmente si instalaste la fase 8.
 | `assets/` | Manifiestos de fuentes y temas, y las unidades del timer de sync. |
 | `docs/` | Diseño, plan, runbook de restauración y pasos manuales. |
 
+En números, tal como quedó la captura: **697 archivos, 7,3 MB**. Fuera quedan
+los 15 GB de `.config/Claude`, el build de 1,5 GB de caelestia, el ELF de
+254 MB de `.local/bin/agy` y los 446 MB de fuentes.
+
+## Documentación
+
+| Documento | Para qué |
+|---|---|
+| [docs/RESTORE.md](docs/RESTORE.md) | El runbook, paso a paso, desde la ISO hasta la sesión de Hyprland |
+| [docs/MANUAL.md](docs/MANUAL.md) | Lo que no se automatiza, y por qué en cada caso |
+| [docs/specs/](docs/specs/) | El diseño: objetivos, no objetivos y las decisiones con su motivo |
+| [docs/plans/](docs/plans/) | El plan de implementación con el que se construyó |
+
 ## Pruebas
 
 ```bash
 ./tests/run.sh
 ```
 
-Bash puro, sin dependencias: ni `bats` ni `shellcheck`, porque el restore
-tiene que correr sobre un Fedora recién instalado sin instalar nada antes.
-Para correr un archivo suelto: `./tests/run.sh manifest`.
+306 pruebas en 13 archivos, bash puro y sin dependencias: ni `bats` ni
+`shellcheck`, porque el restore tiene que correr sobre un Fedora recién
+instalado sin instalar nada antes. Para correr un archivo suelto:
+`./tests/run.sh manifest`.
 
 ## Lo que este repo NO guarda
 
