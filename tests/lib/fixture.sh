@@ -25,6 +25,11 @@ make_fake_home() {
     printf 'import upstream\n' >"$d/.config/quickshell/caelestia/modules/bar.qml"
     printf '#!/bin/sh\nexec qs\n' >"$d/.config/quickshell/caelestia/start.sh"
     chmod +x "$d/.config/quickshell/caelestia/start.sh"
+    # Los tres enlaces propios que viven dentro del clon upstream.
+    mkdir -p "$d/.config/quickshell/caelestia/Caelestia"
+    ln -s "$d/.config/caelestia/Caelestia/Config" "$d/.config/quickshell/caelestia/Caelestia/Config"
+    ln -s "$d/.config/quickshell/caelestia/modules" "$d/.config/quickshell/caelestia/Caelestia/Modules"
+    ln -s "$d/.config/quickshell/caelestia/services" "$d/.config/quickshell/caelestia/Caelestia/Services"
 
     # ALLOW con ruido alrededor
     mkdir -p "$d/.config/hypr/hypr_bak" "$d/.config/hypr/scripts"
@@ -118,5 +123,45 @@ make_path_sin() {
         ((salta)) && continue
         [[ -x /usr/bin/$c ]] && ln -sf "/usr/bin/$c" "$d/$c"
     done
+    printf '%s\n' "$d"
+}
+
+# Imprime la ruta de un /etc falso con los archivos que el spec nombra como
+# realmente modificados, más el grub de esta máquina (con UUID de LUKS) y el
+# livesys que debe quedar fuera.
+make_fake_etc() {
+    local d
+    d=$(mktemp -d)
+    mkdir -p "$d/dnf" "$d/bluetooth" "$d/gdm" "$d/modprobe.d" \
+        "$d/systemd/system" "$d/sysconfig" "$d/default"
+
+    printf '[main]\nmax_parallel_downloads=5\nfastestmirror=True\ndefaultyes=True\n' \
+        >"$d/dnf/dnf.conf"
+    printf '[General]\n[Policy]\nAutoEnable=false\n' >"$d/bluetooth/main.conf"
+    printf '[daemon]\nWaylandEnable=true\n' >"$d/gdm/custom.conf"
+    printf 'options nvidia_drm modeset=1\n' >"$d/modprobe.d/nvidia.conf"
+    printf '[Unit]\nDescription=auto-cpufreq\n' >"$d/systemd/system/auto-cpufreq.service"
+    printf '[Unit]\nDescription=Ollama\n' >"$d/systemd/system/ollama.service"
+    printf 'residuo del instalador\n' >"$d/sysconfig/livesys"
+
+    cat >"$d/default/grub" <<'GRUB'
+GRUB_TIMEOUT=5
+GRUB_DEFAULT=saved
+GRUB_CMDLINE_LINUX="rd.driver.blacklist=nouveau nvidia-drm.modeset=1 rd.luks.uuid=luks-985175ff-4fe9-4ad4-9734-7bb5142d9fb9 rhgb quiet"
+GRUB_ENABLE_BLSCFG=true
+GRUB
+    printf '%s\n' "$d"
+}
+
+# Imprime la ruta de un directorio que es un clon de git con un commit.
+make_fake_clone() {
+    local d
+    d=$(mktemp -d)
+    git -C "$d" init -q
+    git -C "$d" config user.email t@t
+    git -C "$d" config user.name t
+    printf 'contenido\n' >"$d/archivo.txt"
+    git -C "$d" add -A
+    git -C "$d" commit -qm "inicial"
     printf '%s\n' "$d"
 }

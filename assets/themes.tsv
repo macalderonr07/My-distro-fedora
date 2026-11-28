@@ -1,0 +1,10 @@
+# Temas GTK, de iconos y de cursor. Mismo formato que fonts.tsv.
+#
+# Columnas:  nombre <TAB> método <TAB> origen <TAB> destino (relativo a $HOME)
+# Métodos:   git    clona el repo y copia el tema nombrado
+#            manual install.sh imprime la instrucción
+Flat-Remix-GTK-Blue-Dark	git	https://github.com/daniruiz/flat-remix-gtk.git	.themes/Flat-Remix-GTK-Blue-Dark
+Flat-Remix-GTK-Blue-Light	git	https://github.com/daniruiz/flat-remix-gtk.git	.themes/Flat-Remix-GTK-Blue-Light
+Flat-Remix-Blue-Dark	git	https://github.com/daniruiz/flat-remix.git	.icons/Flat-Remix-Blue-Dark
+Flat-Remix-Blue-Light	git	https://github.com/daniruiz/flat-remix.git	.icons/Flat-Remix-Blue-Light
+Bibata-Modern-Ice	manual	https://github.com/ful1e5/Bibata_Cursor/releases — descargar Bibata-Modern-Ice.tar.xz	.icons/Bibata-Modern-Ice

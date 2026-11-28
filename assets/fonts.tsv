@@ -1,0 +1,15 @@
+# Fuentes: manifiesto en vez de blobs. Los 446 MB de JetBrainsMono no se
+# justifican en git cuando una descarga los repone (spec §9.3).
+#
+# Columnas:  nombre <TAB> método <TAB> origen <TAB> destino (relativo a $HOME)
+# Métodos:   zip    descarga y descomprime
+#            manual no hay URL estable; install.sh imprime la instrucción
+#
+# Nota sobre lo que hay en el sistema real: .local/share/fonts/JetBrainsMono y
+# JetBrainsMonoNerd contienen LOS MISMOS archivos (223 MB duplicados) y
+# FantasqueSansMonoNerd está vacío. Aquí va una entrada por fuente real, no
+# por directorio; el nombre de familia lo lleva el archivo, no la carpeta.
+JetBrainsMonoNerd	zip	https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip	.local/share/fonts/JetBrainsMonoNerd
+FantasqueSansMono	zip	https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FantasqueSansMono.zip	.local/share/fonts/FantasqueSansMono
+VictorMono	zip	https://rubjo.github.io/victor-mono/VictorMonoAll.zip	.local/share/fonts/VictorMono
+MaterialSymbols	manual	https://fonts.google.com/icons — descargar MaterialSymbolsOutlined.ttf y MaterialSymbolsRounded.ttf	.local/share/fonts/MaterialSymbols

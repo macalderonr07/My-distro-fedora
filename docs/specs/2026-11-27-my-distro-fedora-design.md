@@ -72,8 +72,9 @@ Esto fracasa, aunque técnicamente funcione, si:
 | Root en **LUKS** + btrfs `subvol=root`; `GRUB_CMDLINE_LINUX` contiene el UUID de LUKS | `/etc/default/grub` se guarda como plantilla con el UUID redactado. Nunca se aplica tal cual. |
 | NVIDIA híbrido vía `envycontrol` en `/usr/local/bin` (no es un RPM) | Va en "fuentes upstream", no en la lista de paquetes. |
 | 8 piezas son clones de git upstream (caelestia shell/app/cli, quickshell, auto-cpufreq, envycontrol, linux-wallpaperengine, ms912x) | Se registran como repo + commit fijado + comando de build, no se copian. |
-| Los 4 clones de caelestia/quickshell están **limpios**: `git diff` vacío, cero modificaciones locales (verificado) | Clonar un commit fijado es seguro, no se pierde trabajo. Commits: shell `fbb3d1be`, app `f6d5250`, cli `9c3b980`, quickshell `2d3b3e9`. |
-| Dentro del clon `.config/quickshell/caelestia` hay un archivo **propio** sin seguimiento: `start.sh` | Se versiona aparte y `install.sh` lo deposita **después** de clonar. Es el único archivo de usuario dentro de un clon. |
+| Los 4 clones de caelestia/quickshell no tienen modificaciones sobre archivos versionados (`git diff` vacío), solo archivos sin seguimiento | Clonar un commit fijado es seguro, no se pierde trabajo. Commits: shell `fbb3d1be`, app `f6d5250`, cli `9c3b980`, quickshell `2d3b3e9`. |
+| Dentro del clon `.config/quickshell/caelestia` hay contenido **propio** sin seguimiento: `start.sh` y los tres enlaces `Caelestia/{Config,Modules,Services}`, que conectan el módulo QML con la conf del usuario | Se versionan aparte en `sources/clone-extras/` (fuera de `home/`, porque `podar_repo` los borraría) y `install.sh` los deposita **después** de clonar. Sin los enlaces, el shell de caelestia arranca roto. |
+| El clon `ms912x` tiene **modificaciones propias sobre archivos versionados**: un parche de 10 líneas que adapta el driver a la API DRM del kernel 7.3 (`DRM_FBDEV_TTM_DRIVER_OPS`) | Un `git checkout` del commit fijado lo descartaría y el módulo no compilaría, en silencio. La fase `upstream` guarda `git diff` en `sources/patches/<repo>.patch` y `install.sh` lo aplica tras el checkout. |
 | La conf propia de caelestia vive en `.config/caelestia/` (44 KB, sin git): `shell.json`, `monitors.lua`, `hypr-vars.lua`, `hypr-user.lua`, `user-config.fish`, `templates/colors.scss`, `Caelestia/Config/qmldir` y un `shell.json` por monitor (`eDP-1`, `HDMI-A-1`) | Entra completa, vía la capa `FORCE` (§8.1). Incluido `monitors.lua.bak`, aunque la regla general excluya `*.bak`. |
 | La app de fondos es un proyecto Python en `~/proyectos/wallpaper-app` (496 KB, 13 módulos, `install.sh` y `config.example.json` propios, **no es repo git**); lo de `.local/bin` son shims de ~355 B que lo invocan | Se vendoriza íntegra en `apps/wallpaper-app/`. Si no, se pierde: no existe copia remota en ninguna parte. |
 | `.local/share/wallpaper-app/previews` = 13 MB de miniaturas generadas | Excluido, se regenera al primer uso. |
@@ -166,7 +167,10 @@ My-distro-fedora/
 │            bluetooth/main.conf,gdm/custom.conf,
 │            systemd/system/{auto-cpufreq.service,ollama.service}}
 ├── sources/
-│   └── upstream.tsv           # repo \t commit \t destino \t build
+│   ├── upstream.tsv           # repo \t commit \t destino \t build
+│   ├── clone-extras.tsv       # archivos/enlaces propios dentro de un clon
+│   ├── clone-extras/          # su contenido, con los enlaces preservados
+│   └── patches/*.patch        # modificaciones propias sobre un clon
 ├── assets/
 │   ├── fonts.tsv              # nombre \t origen \t destino
 │   ├── themes.tsv             # Flat-Remix-GTK, Bibata-Modern-Ice

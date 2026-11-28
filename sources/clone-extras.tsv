@@ -1,0 +1,12 @@
+# Archivos y enlaces PROPIOS que viven dentro de un clon upstream. El clon
+# entero es DENY en el manifiesto (se repone con git clone), así que estos se
+# capturan aparte y install.sh los deposita DESPUÉS del checkout.
+#
+# Sin ellos el shell de caelestia arranca roto: los tres enlaces de Caelestia/
+# son los que conectan el módulo QML con la conf del usuario.
+#
+# Columna única: ruta relativa a $HOME. El tipo (archivo o enlace) se detecta.
+.config/quickshell/caelestia/start.sh
+.config/quickshell/caelestia/Caelestia/Config
+.config/quickshell/caelestia/Caelestia/Modules
+.config/quickshell/caelestia/Caelestia/Services

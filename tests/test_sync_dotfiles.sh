@@ -11,6 +11,9 @@ _sync() {
     local home repo
     home=$(make_fake_home)
     repo=$(mktemp -d)
+    # Un repo real trae sus manifiestos; el temporal también debe traerlos.
+    mkdir -p "$repo/sources"
+    cp "$RAIZ/sources/clone-extras.tsv" "$repo/sources/"
     "$RAIZ/sync.sh" --home="$home" --repo="$repo" "$@" >/dev/null 2>&1
     printf '%s %s\n' "$home" "$repo"
 }
@@ -134,17 +137,36 @@ test_app_respects_own_gitignore() {
 
 # --- el start.sh propio que vive dentro del clon ---
 
-test_clone_start_sh_extracted() {
+test_clone_extras_extracted() {
     local h r
     read -r h r < <(_sync --only=clonefile)
-    assert_file_exists "$r/home/.config/quickshell-caelestia-start.sh"
+    assert_file_exists "$r/sources/clone-extras/.config/quickshell/caelestia/start.sh"
     rm -rf "$h" "$r"
 }
 
-test_clone_start_sh_keeps_content() {
+test_clone_extras_keep_content() {
     local h r
     read -r h r < <(_sync --only=clonefile)
-    assert_contains "$(cat "$r/home/.config/quickshell-caelestia-start.sh" 2>/dev/null)" "exec qs"
+    assert_contains "$(cat "$r/sources/clone-extras/.config/quickshell/caelestia/start.sh" 2>/dev/null)" "exec qs"
+    rm -rf "$h" "$r"
+}
+
+test_clone_extras_preserve_symlinks() {
+    # Los tres enlaces de Caelestia/ son lo que conecta el modulo QML con la
+    # conf del usuario: seguirlos en vez de copiarlos los rompe.
+    local h r
+    read -r h r < <(_sync --only=clonefile)
+    assert_status 0 test -L "$r/sources/clone-extras/.config/quickshell/caelestia/Caelestia/Config"
+    rm -rf "$h" "$r"
+}
+
+test_clone_extras_not_pruned_by_dotfiles() {
+    # Viven fuera de home/ a proposito: podar_repo los borraria si estuvieran
+    # dentro, porque el manifiesto deniega todo el clon.
+    local h r
+    read -r h r < <(_sync --only=clonefile)
+    "$RAIZ/sync.sh" --home="$h" --repo="$r" --only=dotfiles >/dev/null 2>&1
+    assert_file_exists "$r/sources/clone-extras/.config/quickshell/caelestia/start.sh"
     rm -rf "$h" "$r"
 }
 

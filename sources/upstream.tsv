@@ -1,0 +1,18 @@
+# Clones upstream: se reponen con git clone + checkout del commit fijado, no
+# se copian al repo (spec §5). Los commits son los que funcionan hoy en esta
+# máquina; un `main` recién sacado puede estar roto.
+#
+# Columnas:  url <TAB> commit <TAB> destino (relativo a $HOME) <TAB> build
+#
+# Los comandos de build se derivaron del sistema de build que cada repo trae
+# (CMakeLists.txt, Makefile, pyproject.toml, setup.py, installer propio).
+# Si alguno falla, install.sh lo reporta con el comando para reintentarlo y el
+# README del repo upstream manda. Un "-" significa que no hay nada que compilar.
+https://github.com/caelestia-dots/shell.git	fbb3d1be07	.config/quickshell/caelestia	cmake -B build -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build
+https://github.com/caelestia-dots/caelestia.git	f6d5250c75	.config/caelestia_app	-
+https://github.com/caelestia-dots/cli.git	9c3b980c70	caelestia-cli	pipx install --force .
+https://git.outfoxxed.me/outfoxxed/quickshell.git	2d3b3e9c70	quickshell	cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+https://github.com/AdnanHodzic/auto-cpufreq.git	09a605d929	auto-cpufreq	./auto-cpufreq-installer
+https://github.com/bayasdev/envycontrol.git	45554a505b	envycontrol	pip install --user .
+https://github.com/Almamu/linux-wallpaperengine.git	b016d7d1fd	linux-wallpaperengine	cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+https://github.com/rhgndf/ms912x.git	b502d3f2d7	ms912x	make
