@@ -331,8 +331,155 @@ instalar_menores() {
         log_warn "packages: code no está instalado, omito las extensiones"
     fi
 }
-fase_home() { log_info "home: pendiente (tarea 10)"; }
-fase_assets() { log_info "assets: pendiente (tarea 10)"; }
+# --- fase 3: dotfiles ---
+
+# Despliega home/ sobre $HOME. Todo lo que sobreescribe se respalda primero en
+# ~/.distro-backup/<fecha>/, porque la fase 3 es la que puede destruir trabajo
+# del usuario: las demás solo instalan cosas.
+fase_home() {
+    local base="$REPO_DIR/home" ruta rel destino n=0 respaldados=0
+
+    if [[ ! -d "$base" ]]; then
+        log_warn "no existe $base, nada que desplegar"
+        return 0
+    fi
+
+    log_info "home: $base -> $HOME_DIR"
+
+    while IFS= read -r -d '' ruta; do
+        rel=${ruta#"$base"/}
+        destino="$HOME_DIR/$rel"
+
+        if [[ -e "$destino" || -L "$destino" ]]; then
+            # El directorio de respaldo se calcula una sola vez por corrida:
+            # una marca de tiempo por archivo sería imposible de deshacer.
+            if [[ -z $DIR_RESPALDO ]]; then
+                DIR_RESPALDO="$HOME_DIR/.distro-backup/$(date +%Y-%m-%d-%H%M%S)"
+            fi
+            if [[ ${DISTRO_DRY_RUN:-0} != 1 ]]; then
+                HOME=$HOME_DIR backup_file "$destino" "$DIR_RESPALDO" >/dev/null &&
+                    respaldados=$((respaldados + 1))
+            fi
+        fi
+
+        if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+            printf '[dry-run] + %s\n' "$rel" >&2
+        else
+            mkdir -p "$(dirname "$destino")"
+            # rm antes de cp: cp -a no sobreescribe un symlink existente.
+            rm -rf "$destino"
+            cp -a --no-dereference "$ruta" "$destino" ||
+                log_warn "no pude desplegar: $rel"
+        fi
+        n=$((n + 1))
+    done < <(find "$base" \( -type f -o -type l \) -print0 2>/dev/null)
+
+    log_info "home: $n archivo(s) desplegado(s), $respaldados respaldado(s)"
+
+    # El portón antisecretos del repo no corre sin esto.
+    if [[ -d "$REPO_DIR/.githooks" ]]; then
+        run_cmd git -C "$REPO_DIR" config core.hooksPath .githooks ||
+            log_warn "no pude configurar core.hooksPath"
+    fi
+
+    if [[ -n $DIR_RESPALDO ]]; then
+        log_info "home: lo sobreescrito está en $DIR_RESPALDO"
+    fi
+    return 0
+}
+
+# --- fase 4: fuentes y temas ---
+
+fase_assets() {
+    ITEMS_FALLIDOS=()
+    procesar_assets "$REPO_DIR/assets/fonts.tsv" fuente
+    procesar_assets "$REPO_DIR/assets/themes.tsv" tema
+
+    if command -v fc-cache >/dev/null 2>&1; then
+        run_cmd fc-cache -f || log_warn "fc-cache falló"
+    else
+        log_warn "assets: fc-cache no está, las fuentes nuevas no se verán hasta relogin"
+    fi
+
+    reportar_fallidos assets
+    return 0
+}
+
+procesar_assets() {
+    local tsv=$1 tipo=$2 linea nombre metodo origen destino
+
+    if [[ ! -f "$tsv" ]]; then
+        log_warn "no existe el manifiesto, omito los $tipo(s): $(basename "$tsv")"
+        return 0
+    fi
+
+    while IFS= read -r linea || [[ -n $linea ]]; do
+        [[ -z $linea || $linea == \#* ]] && continue
+        IFS=$'\t' read -r nombre metodo origen destino <<<"$linea"
+        case $metodo in
+        zip)
+            instalar_zip "$nombre" "$origen" "$destino" ||
+                ITEMS_FALLIDOS+=("$tipo $nombre")
+            ;;
+        git)
+            instalar_git "$nombre" "$origen" "$destino" ||
+                ITEMS_FALLIDOS+=("$tipo $nombre")
+            ;;
+        manual)
+            # El spec (objetivo 2) pide inventario honesto de lo no
+            # automatizable, no fingir que se automatiza.
+            log_warn "$tipo A MANO: $nombre"
+            log_warn "  de:    $origen"
+            log_warn "  a:     ~/$destino"
+            ;;
+        *) log_warn "método desconocido ($metodo) para $nombre, omito" ;;
+        esac
+    done <"$tsv"
+}
+
+instalar_zip() {
+    local nombre=$1 url=$2 destino=$3 tmp
+    log_info "assets: $nombre <- $url"
+    tmp=$(mktemp -d)
+    if ! run_cmd curl -fL --retry 2 -o "$tmp/$nombre.zip" "$url"; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    [[ ${DISTRO_DRY_RUN:-0} == 1 ]] || mkdir -p "$HOME_DIR/$destino"
+    if ! run_cmd unzip -qo "$tmp/$nombre.zip" -d "$HOME_DIR/$destino"; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    rm -rf "$tmp"
+    return 0
+}
+
+instalar_git() {
+    local nombre=$1 url=$2 destino=$3 tmp origen
+    log_info "assets: $nombre <- $url"
+    tmp=$(mktemp -d)
+    if ! run_cmd git clone --depth=1 "$url" "$tmp/repo"; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+        rm -rf "$tmp"
+        return 0
+    fi
+    # Según el repo, el tema vive en themes/<nombre>, en <nombre> o en la raíz.
+    for origen in "$tmp/repo/themes/$nombre" "$tmp/repo/$nombre" "$tmp/repo"; do
+        [[ -d "$origen" ]] || continue
+        mkdir -p "$(dirname "$HOME_DIR/$destino")"
+        rm -rf "$HOME_DIR/$destino"
+        if cp -a "$origen" "$HOME_DIR/$destino"; then
+            rm -rf "$tmp"
+            return 0
+        fi
+    done
+    log_warn "assets: cloné $nombre pero no encontré el tema dentro"
+    rm -rf "$tmp"
+    return 1
+}
 fase_sources() { log_info "sources: pendiente (tarea 11)"; }
 fase_wallpaper_app() { log_info "wallpaper-app: pendiente (tarea 11)"; }
 fase_system() { log_info "system: pendiente (tarea 12)"; }

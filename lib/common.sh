@@ -77,7 +77,7 @@ run_priv() {
 # imprime nada — sin eso, una instalación limpia dejaría ~/.distro-backup
 # lleno de directorios vacíos, uno por archivo ausente.
 backup_file() {
-    local ruta=$1 raiz=$2 rel dest modo
+    local ruta=$1 raiz=$2 rel dest
     [[ -e "$ruta" ]] || return 0
     if [[ -d "$ruta" ]]; then
         log_warn "backup_file ignora directorios: $ruta"
@@ -89,8 +89,11 @@ backup_file() {
     [[ "$rel" == "$ruta" ]] && rel=${ruta#/}
     dest="$raiz/$rel"
 
-    modo=$(stat -c %a "$ruta" 2>/dev/null) || modo=644
-    install -D -m "$modo" "$ruta" "$dest" || return 1
+    # mkdir + cp en vez de `install -D`: una dependencia menos en un proyecto
+    # cuya premisa es no necesitar herramientas extra, y cp -a preserva modo,
+    # fecha y los symlinks (un dotfile puede ser un enlace).
+    mkdir -p "$(dirname "$dest")" || return 1
+    cp -a --no-dereference "$ruta" "$dest" || return 1
     printf '%s\n' "$dest"
 }
 

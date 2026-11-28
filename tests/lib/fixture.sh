@@ -193,3 +193,32 @@ make_fake_repo_pkgs() {
 
     printf '%s\n' "$d"
 }
+
+# Imprime la ruta de un repo falso con un árbol home/ listo para desplegar,
+# incluyendo un symlink y los manifiestos de assets.
+make_fake_repo_home() {
+    local d
+    d=$(mktemp -d)
+    mkdir -p "$d/home/.config/hypr" "$d/home/.config/caelestia" "$d/home/.local/bin"
+    mkdir -p "$d/assets" "$d/sources/clone-extras/.config/quickshell/caelestia"
+    mkdir -p "$d/.githooks"
+    printf '#!/bin/sh\nexit 0\n' >"$d/.githooks/pre-commit"
+
+    printf 'monitor=,preferred,auto,1\n' >"$d/home/.config/hypr/hyprland.conf"
+    printf '{"bar":1}\n' >"$d/home/.config/caelestia/shell.json"
+    printf 'monitors viejos\n' >"$d/home/.config/caelestia/monitors.lua.bak"
+    printf '#!/bin/sh\necho hola\n' >"$d/home/.local/bin/script.sh"
+    chmod +x "$d/home/.local/bin/script.sh"
+    ln -s /usr/bin/ls "$d/home/.local/bin/enlace"
+    printf 'export EDITOR=micro\n' >"$d/home/.bashrc"
+
+    # Esto NO lo despliega la fase 3: es trabajo de la fase 5, tras clonar.
+    printf '#!/bin/sh\nexec qs\n' >"$d/sources/clone-extras/.config/quickshell/caelestia/start.sh"
+
+    printf 'JetBrainsMonoNerd\tzip\thttps://example.com/JetBrainsMono.zip\t.local/share/fonts/JetBrainsMonoNerd\n' >"$d/assets/fonts.tsv"
+    printf 'MaterialSymbols\tmanual\thttps://fonts.google.com/icons\t.local/share/fonts/MaterialSymbols\n' >>"$d/assets/fonts.tsv"
+    printf 'Flat-Remix-GTK-Blue-Dark\tgit\thttps://example.com/flat-remix-gtk.git\t.themes/Flat-Remix-GTK-Blue-Dark\n' >"$d/assets/themes.tsv"
+    printf 'Bibata-Modern-Ice\tmanual\thttps://example.com/bibata\t.icons/Bibata-Modern-Ice\n' >>"$d/assets/themes.tsv"
+
+    printf '%s\n' "$d"
+}
