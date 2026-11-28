@@ -113,6 +113,7 @@ DENY=(
     '*pre-update-*'
     '*.bak'
     '*.bak[0-9]'
+    '*.old'
 
     # secretos: primera de las tres capas del spec §8.4
     '.config/gh/hosts.yml'
@@ -161,65 +162,35 @@ _manifest_match() {
     return 1
 }
 
-# Imprime exactamente force, allow o deny para una ruta relativa a $HOME.
+# Decide y deja el resultado en MANIFEST_DECISION, sin subshell. sync.sh
+# recorre miles de rutas y un $(...) por ruta se paga caro.
 # Lo que no se nombra en HOME_ALLOW es deny: es una lista blanca.
-manifest_decide() {
+MANIFEST_DECISION=""
+manifest_decide_into() {
     local ruta=$1
-    _manifest_match "$ruta" "${FORCE[@]}" && {
-        printf 'force\n'
-        return 0
-    }
-    _manifest_match "$ruta" "${DENY[@]}" && {
-        printf 'deny\n'
-        return 0
-    }
-    _manifest_match "$ruta" "${HOME_ALLOW[@]}" && {
-        printf 'allow\n'
-        return 0
-    }
-    printf 'deny\n'
+    if _manifest_match "$ruta" "${FORCE[@]}"; then
+        MANIFEST_DECISION=force
+    elif _manifest_match "$ruta" "${DENY[@]}"; then
+        MANIFEST_DECISION=deny
+    elif _manifest_match "$ruta" "${HOME_ALLOW[@]}"; then
+        MANIFEST_DECISION=allow
+    else
+        MANIFEST_DECISION=deny
+    fi
 }
 
-# Escribe <dir>/include.txt y <dir>/exclude.txt para rsync, con rutas
-# relativas a $HOME (el origen de la transferencia).
-#
-# rsync evalúa las reglas en orden y nunca desciende a un directorio que ya
-# excluyó, así que cada ruta de FORCE necesita además sus directorios padre
-# incluidos explícitamente. `/***` significa "el directorio y su contenido".
-manifest_rsync_filters() {
-    local dir=$1 inc="$1/include.txt" exc="$1/exclude.txt"
-    local ruta parcial segmento p
+# Igual, pero imprimiendo. Es la cara pública y la que usan las pruebas.
+manifest_decide() {
+    manifest_decide_into "$1"
+    printf '%s\n' "$MANIFEST_DECISION"
+}
 
-    mkdir -p "$dir"
-    : >"$inc"
-    : >"$exc"
-
-    for ruta in "${FORCE[@]}"; do
-        # Cadena de padres: .config/caelestia -> /.config/ , /.config/caelestia/
-        parcial=""
-        while IFS= read -r segmento; do
-            [[ -z $segmento ]] && continue
-            parcial="$parcial/$segmento"
-            printf '%s/\n' "$parcial" >>"$inc"
-        done < <(printf '%s\n' "${ruta%/*}" | tr '/' '\n')
-        # Dos reglas por entrada, porque aquí no se sabe si es archivo o
-        # directorio: la desnuda es la que casa con un archivo suelto (rsync
-        # descarta "/ruta/archivo/***", que solo casa con directorios), y la
-        # recursiva es la que arrastra el contenido de un directorio.
-        printf '/%s\n' "${ruta#/}" >>"$inc"
-        printf '/%s/***\n' "${ruta#/}" >>"$inc"
+# ¿Hay alguna entrada de FORCE por debajo de <rel>? Se usa para no podar un
+# directorio cuya decisión es deny pero que contiene algo rescatado.
+manifest_force_bajo() {
+    local rel=${1%/} f
+    for f in "${FORCE[@]}"; do
+        [[ "$f" == "$rel"/* ]] && return 0
     done
-    # Sin duplicados, preservando el orden de aparición.
-    awk '!visto[$0]++' "$inc" >"$inc.tmp" && mv "$inc.tmp" "$inc"
-
-    for p in "${DENY[@]}"; do
-        # Un patrón que empieza por un segmento literal se ancla en la raíz de
-        # la transferencia; los que empiezan por * se dejan sin anclar para que
-        # rsync los compare contra cualquier componente de la ruta.
-        if [[ $p == \** ]]; then
-            printf '%s\n' "$p" >>"$exc"
-        else
-            printf '/%s\n' "$p" >>"$exc"
-        fi
-    done
+    return 1
 }

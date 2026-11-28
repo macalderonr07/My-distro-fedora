@@ -115,6 +115,11 @@ test_migration_backup_denied() {
     assert_eq "deny" "$(manifest_decide '.config/hypr.migration-backup-20261123-204152/x')"
 }
 
+test_stale_old_copy_denied() {
+    # .local/bin/agy.1794864651819783170.old son 201 MB de binario obsoleto.
+    assert_eq "deny" "$(manifest_decide '.local/bin/agy.1794864651819783170.old')"
+}
+
 test_matugen_not_allowed() {
     # El motor de color real es wallust; .config/matugen está vacío (spec §5).
     assert_eq "deny" "$(manifest_decide '.config/matugen/config.toml')"
@@ -148,53 +153,10 @@ test_node_modules_denied() {
     assert_eq "deny" "$(manifest_decide '.local/bin/node_modules/x/index.js')"
 }
 
-# --- filtros para rsync ---
 
-test_filters_written() {
-    local d
-    d=$(mktemp -d)
-    manifest_rsync_filters "$d"
-    assert_file_exists "$d/include.txt"
-    assert_file_exists "$d/exclude.txt"
-    rm -rf "$d"
-}
 
-test_filters_include_has_caelestia() {
-    local d
-    d=$(mktemp -d)
-    manifest_rsync_filters "$d"
-    assert_contains "$(cat "$d/include.txt")" "caelestia"
-    rm -rf "$d"
-}
 
-test_filters_exclude_has_build() {
-    local d
-    d=$(mktemp -d)
-    manifest_rsync_filters "$d"
-    assert_contains "$(cat "$d/exclude.txt")" "build"
-    rm -rf "$d"
-}
 
-test_filters_include_file_as_plain_rule() {
-    # Un archivo suelto de FORCE necesita su regla desnuda: rsync descarta
-    # "/ruta/archivo/***" porque solo casa con directorios, y el archivo
-    # quedaría fuera del repo.
-    local d n
-    d=$(mktemp -d)
-    manifest_rsync_filters "$d"
-    n=$(grep -cx '/\.config/quickshell/config\.json' "$d/include.txt" || true)
-    assert_eq "1" "$n"
-    rm -rf "$d"
-}
-
-test_filters_include_dir_as_recursive_rule() {
-    local d n
-    d=$(mktemp -d)
-    manifest_rsync_filters "$d"
-    n=$(grep -cx '/\.config/caelestia/\*\*\*' "$d/include.txt" || true)
-    assert_eq "1" "$n"
-    rm -rf "$d"
-}
 
 test_home_allow_is_not_empty() {
     # Un allowlist accidentalmente vacío daría verde en todo lo demás.
