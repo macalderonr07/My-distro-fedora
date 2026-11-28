@@ -322,10 +322,10 @@ git commit -m "feat: add manifest with allow/deny/force layers"
 
 ```bash
 test_clean_dir_passes()      { local d; d=$(mktemp -d); echo "hola" > "$d/a.txt"; assert_status 0 secrets_scan "$d"; rm -rf "$d"; }
-test_detects_gh_token()      { ... echo 'token=ghp_0123456789abcdefghijABCDEFGHIJ0123' ... ; assert_status 1 secrets_scan "$d"; }
-test_detects_anthropic_key() { ... 'sk-ant-api03-xxxx' ... assert_status 1 ... }
-test_detects_private_key()   { ... '-----BEGIN OPENSSH PRIVATE KEY-----' ... assert_status 1 ... }
-test_detects_jwt()           { ... 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' ... assert_status 1 ... }
+test_detects_gh_token()      { ... echo 'token=ghp_0123456789abcdefghijABCDEFGHIJ0123' ... ; assert_status 1 secrets_scan "$d"; }  # distro-scan-ok
+test_detects_anthropic_key() { ... 'sk-ant-api03-xxxx' ... assert_status 1 ... }  # distro-scan-ok
+test_detects_private_key()   { ... '-----BEGIN OPENSSH PRIVATE KEY-----' ... assert_status 1 ... }  # distro-scan-ok
+test_detects_jwt()           { ... 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' ... assert_status 1 ... }  # distro-scan-ok
 test_reports_file_and_line() { local out; out=$(secrets_scan "$d" || true); assert_contains "$out" "a.txt:1"; }
 test_skips_dot_git()         { ... crea "$d/.git/config" con un token ...; assert_status 0 secrets_scan "$d"; }
 test_forced_path_not_exempt(){ ... crea "$d/.config/caelestia/shell.json" con un token; assert_status 1 secrets_scan "$d"; }  # FORCE no exime
@@ -349,7 +349,7 @@ Expected: PASS
 - [ ] **Step 5: Verificar el hook de verdad**
 
 ```bash
-echo 'ghp_0123456789abcdefghijABCDEFGHIJ0123' > /tmp/leak.txt
+echo 'ghp_0123456789abcdefghijABCDEFGHIJ0123' > /tmp/leak.txt  # distro-scan-ok
 cp /tmp/leak.txt ./leak.txt && git add leak.txt
 git commit -m "test: should be blocked"
 ```

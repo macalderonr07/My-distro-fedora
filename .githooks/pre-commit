@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Segundo portón contra secretos: bloquea el commit si lo que está en el
+# índice contiene algo que parece un token. El primero es DENY en
+# lib/manifest.sh, que evita que sync.sh copie esos archivos.
+#
+# Se activa con:  git config core.hooksPath .githooks
+set -uo pipefail
+
+raiz=$(git rev-parse --show-toplevel) || exit 0
+cd "$raiz" || exit 0
+
+# shellcheck source=../lib/secrets.sh
+source lib/secrets.sh || {
+    printf 'pre-commit: no pude cargar lib/secrets.sh, abortando por seguridad\n' >&2
+    exit 1
+}
+
+if hallazgos=$(secrets_scan_staged); then
+    exit 0
+fi
+
+printf '\n'
+printf 'COMMIT BLOQUEADO: el índice contiene algo que parece un secreto.\n' >&2
+printf 'Este repo es público.\n\n' >&2
+printf '%s\n\n' "$hallazgos" >&2
+printf 'Si es un token de verdad: quítalo, arregla el patrón DENY en\n' >&2
+printf 'lib/manifest.sh y vuelve a correr ./sync.sh.\n' >&2
+printf 'Si es un falso positivo: añade el marcador %s en esa línea.\n' \
+    "$SECRET_ALLOW_MARKER" >&2
+printf 'Para saltarlo a conciencia: git commit --no-verify\n\n' >&2
+exit 1

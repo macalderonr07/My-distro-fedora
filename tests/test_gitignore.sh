@@ -37,6 +37,25 @@ test_wallpaper_app_not_ignored() {
     assert_eq "no" "$(ignorado apps/wallpaper-app/wallpaper_app/state.py)"
 }
 
+test_secrets_lib_not_ignored() {
+    # El patrón genérico *secret* ignoraba el propio escáner: nunca se habría
+    # commiteado y el repo se habría quedado sin su última capa de defensa.
+    assert_eq "no" "$(ignorado lib/secrets.sh)"
+}
+
+test_secrets_tests_not_ignored() {
+    assert_eq "no" "$(ignorado tests/test_secrets.sh)"
+}
+
+test_project_sources_not_ignored() {
+    # Red general: ningún archivo propio del proyecto debe caer en un patrón
+    # genérico de secreto.
+    local ignorados
+    ignorados=$(git ls-files --others --ignored --exclude-standard \
+        -- lib tests install.sh sync.sh 2>/dev/null | grep -v '^$' || true)
+    assert_eq "" "$ignorados"
+}
+
 # --- DENY: deben quedar fuera ---
 
 test_gh_hosts_ignored() {

@@ -1,28 +1,50 @@
-# Segunda red contra secretos. La primera es DENY en lib/manifest.sh, la
-# tercera es .githooks/pre-commit. Si algo llega aquí, sync.sh falló.
-**/.ssh/
-**/.gnupg/
-**/.netrc
-**/.pki/
-**/gh/hosts.yml
-**/gh/config.yml
-**/.claude.json
-**/.claude.json.*
-**/Claude/
-**/opencode/
-**/Cookies
-**/Cookies-journal
-**/Trust Tokens
-**/Trust Tokens-journal
-**/SingletonCookie
-**/pulse/cookie
-*token*
-*secret*
-*credential*
-*.key
-*.pem
+# Segunda de las tres capas contra secretos (spec §8.4). La primera es DENY en
+# lib/manifest.sh, que evita que sync.sh copie estos archivos; la tercera es
+# .githooks/pre-commit, que escanea el índice.
+#
+# Los patrones genéricos van anclados a los árboles capturados (home/, system/,
+# apps/) a propósito. Sin anclar, `*secret*` ignoraba lib/secrets.sh — el
+# propio escáner — y el repo se habría quedado sin su última capa de defensa.
+# El código propio del proyecto habla de tokens por necesidad; a ese lo guarda
+# el hook, no esta lista.
 
-# Artefactos de build y caché que nunca deben versionarse
+# --- scratch del proyecto ---
+.superpowers/
+
+# --- secretos en los árboles capturados ---
+home/**/.ssh/
+home/**/.gnupg/
+home/**/.netrc
+home/**/.pki/
+home/**/gh/hosts.yml
+home/**/gh/config.yml
+home/**/.claude.json
+home/**/.claude.json.*
+home/**/Claude/
+home/**/opencode/
+home/**/Cookies
+home/**/Cookies-journal
+home/**/Trust Tokens
+home/**/Trust Tokens-journal
+home/**/SingletonCookie
+home/**/pulse/cookie
+home/**/*token*
+home/**/*secret*
+home/**/*credential*
+home/**/*.key
+home/**/*.pem
+system/**/*token*
+system/**/*secret*
+system/**/*credential*
+system/**/*.key
+system/**/*.pem
+apps/**/*token*
+apps/**/*secret*
+apps/**/*credential*
+apps/**/*.key
+apps/**/*.pem
+
+# --- caché, build y estado efímero ---
 **/build/
 **/build-local/
 **/target/
@@ -31,21 +53,20 @@
 **/__pycache__/
 **/*.pyc
 **/.venv/
-**/previews/
+home/**/previews/
+home/**/Cache/
+home/**/cache/
 
-# Ruido histórico de esta máquina
-**/hypr_bak/
-**/hypr.migration-backup-*/
-**/pre-update-*/
-*.bak
-*.bak[0-9]
+# --- ruido histórico de esta máquina ---
+home/**/hypr_bak/
+home/**/hypr.migration-backup-*/
+home/**/pre-update-*/
+home/**/*.bak
+home/**/*.bak[0-9]
 
-# Espacio de trabajo de los scripts de superpowers
-.superpowers/
-
-# Capa FORCE (spec §8.1): estas rutas entran íntegras y ganan sobre todo lo
-# anterior. Sin estas negaciones, `*.bak` se comería
-# .config/caelestia/monitors.lua.bak, que el spec manda versionar.
+# --- capa FORCE (spec §8.1): gana sobre todo lo anterior ---
+# Sin estas negaciones, `home/**/*.bak` se comeria
+# home/.config/caelestia/monitors.lua.bak, que el spec manda versionar si o si.
 !home/.config/caelestia/
 !home/.config/caelestia/**
 !home/.config/quickshell/config.json
