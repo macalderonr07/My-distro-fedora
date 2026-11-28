@@ -222,3 +222,33 @@ make_fake_repo_home() {
 
     printf '%s\n' "$d"
 }
+
+# Imprime la ruta de un repo falso con los manifiestos de upstream, un parche,
+# los extras de clon y la app de fondos vendorizada.
+make_fake_repo_sources() {
+    local d
+    d=$(mktemp -d)
+    mkdir -p "$d/sources/patches" "$d/apps/wallpaper-app/wallpaper_app"
+    mkdir -p "$d/sources/clone-extras/.config/quickshell/caelestia/Caelestia"
+
+    # Dos clones: uno con build cmake, otro con parche y build make.
+    {
+        printf '# comentario\n'
+        printf 'https://github.com/caelestia-dots/shell.git\tfbb3d1be07\t.config/quickshell/caelestia\tcmake -B build\n'
+        printf 'https://github.com/rhgndf/ms912x.git\tb502d3f2d7\tms912x\tmake\n'
+        printf 'https://github.com/x/sin-build.git\t0123456789\tsin-build\t-\n'
+    } >"$d/sources/upstream.tsv"
+
+    printf 'diff --git a/x.c b/x.c\n--- a/x.c\n+++ b/x.c\n' >"$d/sources/patches/ms912x.patch"
+
+    printf '#!/bin/sh\nexec qs\n' >"$d/sources/clone-extras/.config/quickshell/caelestia/start.sh"
+    ln -s /tmp/destino-config "$d/sources/clone-extras/.config/quickshell/caelestia/Caelestia/Config"
+
+    printf '' >"$d/apps/wallpaper-app/wallpaper_app/__init__.py"
+    printf 'def main(): pass\n' >"$d/apps/wallpaper-app/wallpaper_app/gui.py"
+    # Su instalador real deja una marca, para poder comprobar que corrio.
+    printf '#!/bin/sh\ntouch "$HOME/.marca-instalador-app"\n' >"$d/apps/wallpaper-app/install.sh"
+    chmod +x "$d/apps/wallpaper-app/install.sh"
+
+    printf '%s\n' "$d"
+}

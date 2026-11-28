@@ -3,7 +3,15 @@
 # pruebas necesitan ver fallar.
 nombre=$(basename "$0")
 printf '%s %s\n' "$nombre" "$*" >>"${STUB_LOG:-/dev/null}"
+# `git clone <url> <dir>` crea el directorio: sin eso no se puede comprobar
+# que el parche y los extras se depositan DENTRO del clon, tras el checkout.
+if [[ $nombre == git && ${1:-} == clone ]]; then
+    destino=${*: -1}
+    [[ -n $destino && $destino != clone ]] && mkdir -p "$destino"
+fi
+
 case "$nombre $*" in
+*url-que-falla*) exit 1 ;;
 *"copr enable"*retirado/muerto*) exit 1 ;;
 *paquete-fantasma*) exit 1 ;;
 *extension.inexistente*) exit 1 ;;

@@ -480,8 +480,182 @@ instalar_git() {
     rm -rf "$tmp"
     return 1
 }
-fase_sources() { log_info "sources: pendiente (tarea 11)"; }
-fase_wallpaper_app() { log_info "wallpaper-app: pendiente (tarea 11)"; }
+# --- fase 5: clones upstream ---
+
+# La fase mas fragil: depende de red, de que el commit siga existiendo y de que
+# cada build upstream compile. Por eso cada fallo imprime el comando exacto para
+# reintentarlo a mano en vez de obligar a leer este script.
+reintento() {
+    log_warn "  para reintentarlo a mano:  $*"
+}
+
+fase_sources() {
+    ITEMS_FALLIDOS=()
+    local tsv="$REPO_DIR/sources/upstream.tsv"
+    local linea url commit destino build n=0
+
+    if [[ ! -f "$tsv" ]]; then
+        log_warn "no existe el manifiesto, omito: sources/upstream.tsv"
+        return 0
+    fi
+
+    while IFS= read -r linea || [[ -n $linea ]]; do
+        [[ -z $linea || $linea == \#* ]] && continue
+        IFS=$'\t' read -r url commit destino build <<<"$linea"
+        n=$((n + 1))
+        reponer_clon "$url" "$commit" "$destino" "$build" ||
+            ITEMS_FALLIDOS+=("upstream $destino")
+    done <"$tsv"
+
+    depositar_clone_extras
+    log_info "sources: $n clon(es) procesado(s)"
+    reportar_fallidos sources
+    return 0
+}
+
+reponer_clon() {
+    local url=$1 commit=$2 destino=$3 build=$4
+    local ruta="$HOME_DIR/$destino" slug
+    slug=$(basename "$url" .git)
+
+    log_info "sources: $slug -> ~/$destino @ $commit"
+
+    if [[ -d "$ruta/.git" ]]; then
+        # Idempotencia: ya clonado, solo hay que traer y posicionar.
+        if ! run_cmd git -C "$ruta" fetch --all --tags; then
+            reintento "git -C '$ruta' fetch --all --tags"
+            return 1
+        fi
+    else
+        [[ ${DISTRO_DRY_RUN:-0} == 1 ]] || mkdir -p "$(dirname "$ruta")"
+        if ! run_cmd git clone "$url" "$ruta"; then
+            reintento "git clone '$url' '$ruta'"
+            return 1
+        fi
+    fi
+
+    if ! run_cmd git -C "$ruta" checkout -q "$commit"; then
+        reintento "git -C '$ruta' checkout '$commit'"
+        return 1
+    fi
+
+    # Despues del checkout, nunca antes: el checkout descartaria el parche.
+    aplicar_parche "$slug" "$ruta"
+
+    if [[ -z $build || $build == "-" ]]; then
+        return 0
+    fi
+
+    if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+        printf '[dry-run] (cd %s && %s)\n' "$ruta" "$build" >&2
+        return 0
+    fi
+
+    # Subshell con cd: un build que falla no debe arrastrar el directorio de
+    # trabajo del resto de la fase.
+    if ! (cd "$ruta" && eval "$build"); then
+        log_warn "sources: el build de $slug fallo"
+        reintento "cd '$ruta' && $build"
+        return 1
+    fi
+    return 0
+}
+
+# ms912x lleva un parche propio que adapta el driver a la API DRM del kernel
+# nuevo. Sin aplicarlo, el modulo no compila y el restore deja un driver de
+# video roto sin decir nada.
+aplicar_parche() {
+    local slug=$1 ruta=$2
+    local parche="$REPO_DIR/sources/patches/$slug.patch"
+
+    [[ -f "$parche" ]] || return 0
+
+    log_info "sources: aplicando sources/patches/$slug.patch"
+    if run_cmd git -C "$ruta" apply "$parche"; then
+        return 0
+    fi
+
+    log_warn "sources: el parche de $slug no aplico sobre este commit."
+    log_warn "  sin el, es probable que $slug no compile."
+    reintento "git -C '$ruta' apply '$REPO_DIR/sources/patches/$slug.patch'"
+    ITEMS_FALLIDOS+=("parche $slug")
+    return 0
+}
+
+# Los archivos y enlaces propios que viven DENTRO de un clon. Van despues del
+# checkout por el mismo motivo que los parches.
+depositar_clone_extras() {
+    local base="$REPO_DIR/sources/clone-extras" ruta rel destino n=0
+
+    [[ -d "$base" ]] || return 0
+
+    while IFS= read -r -d '' ruta; do
+        rel=${ruta#"$base"/}
+        destino="$HOME_DIR/$rel"
+
+        if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+            printf '[dry-run] + %s\n' "$rel" >&2
+            n=$((n + 1))
+            continue
+        fi
+
+        mkdir -p "$(dirname "$destino")"
+        rm -rf "$destino"
+        # --no-dereference: los enlaces de Caelestia/ son lo que conecta el
+        # modulo QML con la conf del usuario; seguirlos los rompe.
+        if cp -a --no-dereference "$ruta" "$destino"; then
+            n=$((n + 1))
+        else
+            log_warn "sources: no pude depositar $rel"
+            ITEMS_FALLIDOS+=("extra $rel")
+        fi
+    done < <(find "$base" \( -type f -o -type l \) -print0 2>/dev/null)
+
+    ((n > 0)) && log_info "sources: $n extra(s) depositado(s) dentro de los clones"
+    return 0
+}
+
+# --- fase 6: la app de fondos ---
+
+fase_wallpaper_app() {
+    local origen="$REPO_DIR/apps/wallpaper-app"
+    local destino="$HOME_DIR/proyectos/wallpaper-app"
+
+    if [[ ! -d "$origen" ]]; then
+        log_warn "no existe apps/wallpaper-app en el repo, nada que instalar"
+        return 0
+    fi
+
+    log_info "wallpaper-app: $origen -> $destino"
+
+    if [[ ${DISTRO_DRY_RUN:-0} == 1 ]]; then
+        printf '[dry-run] copiaria %s -> %s y correria su install.sh\n' \
+            "$origen" "$destino" >&2
+    else
+        [[ -d "$destino" ]] && log_warn "wallpaper-app: $destino ya existe, copio encima sin borrar"
+        mkdir -p "$destino"
+        cp -a "$origen/." "$destino/" || {
+            log_warn "wallpaper-app: no pude copiar el proyecto"
+            return 1
+        }
+        # Su propio instalador es el que coloca los shims en ~/.local/bin.
+        if [[ -x "$destino/install.sh" ]]; then
+            run_cmd "$destino/install.sh" || {
+                log_warn "wallpaper-app: su install.sh fallo"
+                reintento "$destino/install.sh"
+            }
+        else
+            log_warn "wallpaper-app: no hay install.sh ejecutable en $destino"
+        fi
+    fi
+
+    # Callarselo deja al usuario pensando que la app se rompio.
+    log_warn "wallpaper-app: la biblioteca de fondos NO esta en el repo (1,1 GB)."
+    log_warn "  la app queda funcional pero arranca vacia."
+    log_warn "  restaurala desde tu backup a ~/Imagenes/wallpapers y revisa"
+    log_warn "  docs/MANUAL.md para los fondos de Wallpaper Engine (Steam Workshop)."
+    return 0
+}
 fase_system() { log_info "system: pendiente (tarea 12)"; }
 fase_services() { log_info "services: pendiente (tarea 12)"; }
 fase_post() { log_info "post: pendiente (tarea 12)"; }
